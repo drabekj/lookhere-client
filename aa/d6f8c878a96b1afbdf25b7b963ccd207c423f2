@@ -1,0 +1,311 @@
+examples/.gitignore
+  s_4882179eb25b3a::t_b1ecf856be04f1 1-3
+examples/ci-demo/.gitignore
+  s_4882179eb25b3a::t_671f2b64ac6a63 1-3
+examples/ci-demo/playwright.config.ts
+  s_4882179eb25b3a::t_0a799b4c72c598 1-11
+examples/ci-demo/server.mjs
+  s_4882179eb25b3a::t_b29d7ed68638e0 1-69
+examples/ci-demo/tests/cart.spec.ts
+  s_4882179eb25b3a::t_8341b0fc3c2352 1-15
+examples/ci-demo/tests/recommendations.spec.ts
+  s_4882179eb25b3a::t_c50400d0f38a6a 1-6
+packages/brand/fonts.css
+  s_4882179eb25b3a::t_a39ce317638a68 1-48
+packages/brand/theme.css
+  s_4882179eb25b3a::t_c4f446a3935708 1-231
+packages/cli/README.md
+  s_4882179eb25b3a::t_adb415066b7092 1-52
+packages/cli/build.mjs
+  s_4882179eb25b3a::t_b5a91d1896b837 1-71
+packages/cli/scripts/make-sample.mjs
+  s_4882179eb25b3a::t_c2404b30b9a5d0 1-34
+packages/cli/scripts/make-sample.ts
+  s_4882179eb25b3a::t_62cd0d61c4c1fe 1-90
+packages/cli/scripts/pack-release.mjs
+  s_4882179eb25b3a::t_7d37d83973d836 1-53
+packages/cli/src/agent.ts
+  s_4882179eb25b3a::t_087a065317c3c7 1-71
+packages/cli/src/blur.ts
+  s_4882179eb25b3a::t_6aeb80bf663bb8 1-86
+packages/cli/src/cloud.ts
+  s_4882179eb25b3a::t_848bd32542fec4 1-80
+packages/cli/src/commands/annotate.ts
+  s_4882179eb25b3a::t_f9dd54aa6f7ae7 1-73
+packages/cli/src/commands/browser.ts
+  s_4882179eb25b3a::t_e3612aa484322c 1-202
+packages/cli/src/commands/cloud.ts
+  s_4882179eb25b3a::t_fcedb802706581 1-177
+packages/cli/src/commands/comment.ts
+  s_4882179eb25b3a::t_ff2a52d13d8e27 1-29
+packages/cli/src/commands/export.ts
+  s_4882179eb25b3a::t_c3b3908163e4b1 1-123
+packages/cli/src/commands/intro.ts
+  s_4882179eb25b3a::t_9c07a314313f90 1-20
+packages/cli/src/commands/list.ts
+  s_4882179eb25b3a::t_a7d5f87fb3b317 1-52
+packages/cli/src/commands/mark.ts
+  s_4882179eb25b3a::t_88144419a0654b 1-66
+packages/cli/src/commands/mcp.ts
+  s_4882179eb25b3a::t_6ba447ae67d2fa 1-12
+packages/cli/src/commands/narrate.ts
+  s_4882179eb25b3a::t_8e7cb790e06bf4 1-303
+packages/cli/src/commands/read.ts
+  s_4882179eb25b3a::t_d848cd84627584 1-119
+packages/cli/src/commands/record.ts
+  s_4882179eb25b3a::t_310f010d324f2b 1-265
+packages/cli/src/commands/skip.ts
+  s_4882179eb25b3a::t_14d4b14f7de45a 1-27
+packages/cli/src/core/read.ts
+  s_4882179eb25b3a::t_48f5dda3d147e0 1-201
+packages/cli/src/core/write.ts
+  s_4882179eb25b3a::t_588cdacb2e0bd1 1-348
+packages/cli/src/daemon.ts
+  s_4882179eb25b3a::t_8daf6cc92078d8 1-184
+packages/cli/src/errors.ts
+  s_4882179eb25b3a::t_6a0dd5051fa28d 1-29
+packages/cli/src/frames.ts
+  s_4882179eb25b3a::t_7cde992d8413d8 1-109
+packages/cli/src/html.ts
+  s_4882179eb25b3a::t_10344b09934a9f 1-165
+packages/cli/src/ipc.ts
+  s_4882179eb25b3a::t_0388e01d714b6a 1-109
+packages/cli/src/lib.ts
+  s_4882179eb25b3a::t_bd91c9a41e18e3 1-2
+packages/cli/src/main.ts
+  s_4882179eb25b3a::t_e5df1c456fc0d4 1-51
+packages/cli/src/mcp.ts
+  s_4882179eb25b3a::t_17b8090fa62ace 1-159
+packages/cli/src/mcpRead.ts
+  s_4882179eb25b3a::t_8dfe71dad1c104 1-131
+packages/cli/src/narrate/commit.ts
+  s_4882179eb25b3a::t_da0a731cfaab48 1-44
+packages/cli/src/narrate/freeze.ts
+  s_4882179eb25b3a::t_0a2edaf0ce5340 1-69
+packages/cli/src/narrate/hold.ts
+  s_4882179eb25b3a::t_0e8b3a5d2e525e 1-155
+packages/cli/src/narrate/mix.ts
+  s_4882179eb25b3a::t_494113459a3872 1-72
+packages/cli/src/narrate/plan.ts
+  s_4882179eb25b3a::t_313f139fb07f7b 1-62
+packages/cli/src/narrate/style.ts
+  s_4882179eb25b3a::t_68ddc7e341281a 1-24
+packages/cli/src/narrate/tts.ts
+  s_4882179eb25b3a::t_24445877697782 1-275
+packages/cli/src/narrate/vtt.ts
+  s_4882179eb25b3a::t_576c2244d03eb5 1-23
+packages/cli/src/playwright/core.ts
+  s_4882179eb25b3a::t_3ab6ac2f2295c5 1-237
+packages/cli/src/playwright/github.ts
+  s_4882179eb25b3a::t_e6a8480a2043b3 1-71
+packages/cli/src/playwright/index.ts
+  s_4882179eb25b3a::t_1112f9f5094367 1-78
+packages/cli/src/playwright/reporter.ts
+  s_4882179eb25b3a::t_f8b13652679c30 1-191
+packages/cli/src/poster.ts
+  s_4882179eb25b3a::t_91cab1ec5fca1d 1-99
+packages/cli/src/sessions.ts
+  s_4882179eb25b3a::t_61a4a27160c3ab 1-109
+packages/cli/src/source.ts
+  s_4882179eb25b3a::t_352d820ded8bbf 1-118
+packages/cli/test/__snapshots__/read.test.ts.snap
+  s_4882179eb25b3a::t_455f99f1818274 1-66
+packages/cli/test/agent.test.ts
+  s_4882179eb25b3a::t_a8b4f84883b953 1-78
+packages/cli/test/annotate.test.ts
+  s_4882179eb25b3a::t_b6363d5844ac4a 1-255
+packages/cli/test/blur.test.ts
+  s_4882179eb25b3a::t_ef85819a7ee0ac 1-136
+packages/cli/test/browser.test.ts
+  s_4882179eb25b3a::t_c62c3af2bfd1a3 1-122
+packages/cli/test/cloud.test.ts
+  s_4882179eb25b3a::t_059cd1c8fb8d34 1-118
+packages/cli/test/content.test.ts
+  s_4882179eb25b3a::t_4eee918cc77052 1-163
+packages/cli/test/export-stream.test.ts
+  s_4882179eb25b3a::t_2953ff08a636bf 1-96
+packages/cli/test/export.test.ts
+  s_4882179eb25b3a::t_ffb9facf72223a 1-150
+packages/cli/test/fixture/drive.mjs
+  s_4882179eb25b3a::t_631e54820d5cc4 1-12
+packages/cli/test/freeze.test.ts
+  s_4882179eb25b3a::t_5e2ee835fa202e 1-89
+packages/cli/test/globalSetup.ts
+  s_4882179eb25b3a::t_7013ff76eb6d2e 1-8
+packages/cli/test/helpers.ts
+  s_4882179eb25b3a::t_50e5e7cccfe1e7 1-59
+packages/cli/test/hold.test.ts
+  s_4882179eb25b3a::t_8b5b36af0dd808 1-146
+packages/cli/test/ipc.test.ts
+  s_4882179eb25b3a::t_fedfa99244af53 1-68
+packages/cli/test/mcp.test.ts
+  s_4882179eb25b3a::t_2250149d056999 1-141
+packages/cli/test/narrate.test.ts
+  s_4882179eb25b3a::t_ebd7743ef95c61 1-637
+packages/cli/test/playwright.test.ts
+  s_4882179eb25b3a::t_14b1b325890bd1 1-204
+packages/cli/test/poster.test.ts
+  s_4882179eb25b3a::t_76cc40c24e1823 1-97
+packages/cli/test/read-body-error.test.ts
+  s_4882179eb25b3a::t_62e1b7be9547b9 1-62
+packages/cli/test/read.test.ts
+  s_4882179eb25b3a::t_dea7c45e73a72b 1-223
+packages/cli/test/record.test.ts
+  s_4882179eb25b3a::t_f502dda7b4a5c2 1-370
+packages/cli/test/sample/annotations.json
+  s_4882179eb25b3a::t_74538d40d9a4fc 1
+packages/cli/test/sample/comments.json
+  s_4882179eb25b3a::t_3eb7b237f2a1c1 1
+packages/cli/test/sample/events.jsonl
+  s_4882179eb25b3a::t_25c600af078732 1-19
+packages/cli/test/sample/manifest.json
+  s_4882179eb25b3a::t_64e272a0c1fea2 1-35
+packages/cli/test/sample/marks.json
+  s_4882179eb25b3a::t_ecdef3d0c59e9f 1-23
+packages/cli/test/tts.test.ts
+  s_4882179eb25b3a::t_c7fbde1e0c9087 1-363
+packages/cli/tsconfig.json
+  s_4882179eb25b3a::t_c815c4f0f27d21 1-7
+packages/cli/vitest.config.ts
+  s_4882179eb25b3a::t_48628a9d72ba0f 1-11
+packages/format/src/agentText.ts
+  s_4882179eb25b3a::t_a94b0f3e64b420 1-292
+packages/format/src/browser.ts
+  s_4882179eb25b3a::t_ce42ca0171616f 1-6
+packages/format/src/index.ts
+  s_4882179eb25b3a::t_875efb37fe4ff8 1-6
+packages/format/src/intro.ts
+  s_4882179eb25b3a::t_fa88d01a8f2ed8 1-39
+packages/format/src/io.ts
+  s_4882179eb25b3a::t_c91edf8157f388 1-127
+packages/format/src/names.ts
+  s_4882179eb25b3a::t_9e176e8f758c24 1-23
+packages/format/src/pacing.ts
+  s_4882179eb25b3a::t_fab7b97aeeb0a3 1-37
+packages/format/src/schema.ts
+  s_4882179eb25b3a::t_78cce51e8af301 1-230
+packages/format/test/bodyError.test.ts
+  s_4882179eb25b3a::t_434b0d84414551 1-73
+packages/format/test/browser.test.ts
+  s_4882179eb25b3a::t_9e82f5673409d2 1-37
+packages/format/test/fixture/exhibit-1.0.0/annotations.json
+  s_4882179eb25b3a::t_0ac0d764e7689b 1
+packages/format/test/fixture/exhibit-1.0.0/comments.json
+  s_4882179eb25b3a::t_f25a350946c45d 1
+packages/format/test/fixture/exhibit-1.0.0/events.jsonl
+  s_4882179eb25b3a::t_c01059872f4f88 1-19
+packages/format/test/fixture/exhibit-1.0.0/manifest.json
+  s_4882179eb25b3a::t_73a9f09ad9626a 1-35
+packages/format/test/fixture/exhibit-1.0.0/marks.json
+  s_4882179eb25b3a::t_b204a9a89856bb 1-23
+packages/format/test/format.test.ts
+  s_4882179eb25b3a::t_263f91924b9552 1-310
+packages/format/test/intro.test.ts
+  s_4882179eb25b3a::t_2cb0b9543c25e8 1-94
+packages/format/test/pacing.test.ts
+  s_4882179eb25b3a::t_66f60e6b19c19d 1-46
+packages/format/tsconfig.json
+  s_4882179eb25b3a::t_8b2b6ba224e0cf 1-7
+packages/format/vitest.config.ts
+  s_4882179eb25b3a::t_c49f9764612a29 1-6
+packages/player/.gitignore
+  s_4882179eb25b3a::t_57389435ea19d1 1-4
+packages/player/components.json
+  s_4882179eb25b3a::t_fd96975b63cf07 1-21
+packages/player/e2e/action-sounds.spec.ts
+  s_4882179eb25b3a::t_85e95862a50a97 1-188
+packages/player/e2e/export.spec.ts
+  s_4882179eb25b3a::t_48565ca8aa214d 1-118
+packages/player/e2e/globalSetup.ts
+  s_4882179eb25b3a::t_8312291b834e7b 1-59
+packages/player/index.html
+  s_4882179eb25b3a::t_d43ee26a96b617 1-13
+packages/player/player.html
+  s_4882179eb25b3a::t_a7f3b3151bbdab 1-15
+packages/player/playwright.config.ts
+  s_4882179eb25b3a::t_e6d5daefe36667 1-22
+packages/player/scripts/gen-sounds.mjs
+  s_4882179eb25b3a::t_cc880a71401807 1-40
+packages/player/scripts/shot-export.mjs
+  s_4882179eb25b3a::t_0257d2c9c16df4 1-41
+packages/player/scripts/shot.mjs
+  s_4882179eb25b3a::t_dab615ef2923af 1-103
+packages/player/scripts/sounds-synth.mjs
+  s_4882179eb25b3a::t_9f2cbb4f76a516 1-260
+packages/player/src/LookHerePlayer.tsx
+  s_4882179eb25b3a::t_3433c082fbfbf9 1-424
+packages/player/src/agentPrompts.ts
+  s_4882179eb25b3a::t_e36ea281616812 1-55
+packages/player/src/index.ts
+  s_4882179eb25b3a::t_c155f45a33add4 1-20
+packages/player/src/lib/copy.ts
+  s_4882179eb25b3a::t_f725a72b9a9e93 1-72
+packages/player/src/lib/shell.ts
+  s_4882179eb25b3a::t_b2978c62d7e320 1-4
+packages/player/src/lib/utils.ts
+  s_4882179eb25b3a::t_d895fde9c8111f 1-6
+packages/player/src/main.tsx
+  s_4882179eb25b3a::t_51c465e46b4d45 1-116
+packages/player/src/panels/ActionsPanel.tsx
+  s_4882179eb25b3a::t_38ccc8398bca85 1-73
+packages/player/src/panels/AgentPanel.tsx
+  s_4882179eb25b3a::t_f948709580be6e 1-73
+packages/player/src/panels/ConsolePanel.tsx
+  s_4882179eb25b3a::t_67b7b6a06242a7 1-176
+packages/player/src/panels/EventRow.tsx
+  s_4882179eb25b3a::t_3725da2ab9ffad 1-89
+packages/player/src/panels/InfoPanel.tsx
+  s_4882179eb25b3a::t_d090176fcc0dd2 1-104
+packages/player/src/panels/NetworkDrawer.tsx
+  s_4882179eb25b3a::t_47d5538a4453bf 1-367
+packages/player/src/panels/NetworkPanel.tsx
+  s_4882179eb25b3a::t_345c06c015536d 1-241
+packages/player/src/panels/Panels.tsx
+  s_4882179eb25b3a::t_e6e567dbe01c92 1-359
+packages/player/src/panels/Toolbar.tsx
+  s_4882179eb25b3a::t_66c84c9605740b 1-61
+packages/player/src/panels/VirtualList.tsx
+  s_4882179eb25b3a::t_5a5b48e94317d2 1-144
+packages/player/src/panels/network.ts
+  s_4882179eb25b3a::t_bb80e940da86b1 1-106
+packages/player/src/panels/useFollow.ts
+  s_4882179eb25b3a::t_61dfeb120fa19e 1-60
+packages/player/src/player/ActionChip.tsx
+  s_4882179eb25b3a::t_152219f40090eb 1-197
+packages/player/src/player/Captions.tsx
+  s_4882179eb25b3a::t_e325f268169ae6 1-59
+packages/player/src/player/CopyMenu.tsx
+  s_4882179eb25b3a::t_a7dece9cccac6a 1-62
+packages/player/src/player/Cursor.tsx
+  s_4882179eb25b3a::t_1219011da60604 1-129
+packages/player/src/player/DockHandle.tsx
+  s_4882179eb25b3a::t_da6fed4f9188ea 1-102
+packages/player/src/player/Header.tsx
+  s_4882179eb25b3a::t_ce76c39764ca57 1-146
+packages/player/src/player/IntroCard.tsx
+  s_4882179eb25b3a::t_eda6ceb41fadef 1-158
+packages/player/src/player/Overlay.tsx
+  s_4882179eb25b3a::t_a5ae2a2c0340fd 1-440
+packages/player/src/player/ScrollIndicator.tsx
+  s_4882179eb25b3a::t_23d7f235aed16e 1-41
+packages/player/src/player/SpeedBadge.tsx
+  s_4882179eb25b3a::t_af90a9304d6364 1-23
+packages/player/src/player/StoryRail.tsx
+  s_4882179eb25b3a::t_d3292ef578b6bc 1-377
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aad6f8c878a96b1afbdf25b7b963ccd207c423f2",
+  "prompts": {},
+  "sessions": {
+    "s_4882179eb25b3a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "601f71a1-78da-415a-8680-e6dc3cdd58e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
