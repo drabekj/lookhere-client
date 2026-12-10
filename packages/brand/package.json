@@ -1,0 +1,25 @@
+{
+  "name": "@lookhere/brand",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LookHere design tokens and fonts (Tailwind v4 / shadcn). See docs/brand/lookhere-design.md.",
+  "exports": {
+    "./theme.css": "./theme.css",
+    "./fonts.css": "./fonts.css"
+  },
+  "files": [
+    "theme.css",
+    "fonts.css"
+  ],
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource/source-serif-4": "5.3.1"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drabekj/lookhere-client.git",
+    "directory": "packages/brand"
+  }
+}

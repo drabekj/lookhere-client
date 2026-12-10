@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "id": "ex_01m8yex9hzycezj3v3xbnks60a",
+  "title": "Load fails with 500",
+  "createdAt": "2026-12-03T17:23:23.074Z",
+  "durationMs": 4480,
+  "incomplete": false,
+  "author": {
+    "kind": "agent",
+    "name": "make-sample"
+  },
+  "env": {
+    "url": "http://127.0.0.1:4173",
+    "browser": "Chrome/158.0.8127.107",
+    "os": "darwin 25.6.0",
+    "viewport": {
+      "width": 1920,
+      "height": 992
+    }
+  },
+  "links": {
+    "jira": [
+      "https://example.atlassian.net/browse/DEMO-1"
+    ]
+  },
+  "sanitizer": {
+    "headers": 0,
+    "params": 0,
+    "bodyKeys": 0,
+    "inputs": 1
+  },
+  "files": {
+    "video": "video.mp4"
+  }
+}

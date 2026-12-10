@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>LookHere flash fixture</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: rgb(0, 0, 255);
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // Event vs video time: switch the background at a known moment and log it at once.
+      setTimeout(() => {
+        document.body.style.background = "rgb(255, 0, 0)";
+        document.documentElement.style.background = "rgb(255, 0, 0)";
+        console.log("flash red");
+      }, 1500);
+    </script>
+  </body>
+</html>

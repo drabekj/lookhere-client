@@ -1,0 +1,177 @@
+import { closeSync, existsSync, mkdtempSync, openSync, readSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { envVar } from "@lookhere/format";
+import type { Command } from "commander";
+import { cloudFetch, readCloud, removeCloud, writeCloud, type CloudConfig } from "../cloud.js";
+import { CliError, EXIT, print } from "../errors.js";
+import { loadSource } from "../source.js";
+import { payloadOf } from "./export.js";
+
+/** `lookhere login`, `logout`, `upload`: the LookHere cloud. */
+
+/** Files above this size go up in parts (the Worker takes at most 100 MB per request). */
+export const SINGLE_MAX = 90 * 1024 * 1024;
+export const PART_BYTES = 50 * 1024 * 1024;
+
+type UploadFile = { name: string; size: number; contentType: string } & ({ path: string } | { data: Buffer });
+
+type Created = { id: string; upload: { files: { name: string; url: string }[] } };
+export type Finalized = { id: string; title?: string; share_url?: string | null; agent_url?: string };
+
+export type UploadOptions = {
+  share: "public" | "org";
+  folder?: string;
+  title?: string;
+  home: string;
+  /** Delete the uploaded copy after N days (CI uploads: 90). */
+  expiresInDays?: number;
+};
+
+/** Uploads a recording (folder, id or .lookhere.html) and finalizes it. Needs an API key. */
+export async function uploadRecording(srcArg: string, o: UploadOptions): Promise<Finalized> {
+  const { share } = o;
+  const config = readCloud(o.home);
+  needKey(config);
+  const src = await loadSource(srcArg, { video: true });
+  const tmp = mkdtempSync(join(tmpdir(), "lookhere-upload-"));
+  try {
+    const { payload, files } = await payloadOf(src, srcArg, tmp);
+    const list: UploadFile[] = [];
+    const json = Buffer.from(JSON.stringify(payload.recording));
+    list.push({ name: "recording.json", size: json.length, contentType: "application/json", data: json });
+    const addPath = (name: string, path: string | undefined, contentType: string) => {
+      if (path && existsSync(path)) list.push({ name, size: statSync(path).size, contentType, path });
+    };
+    addPath("video.mp4", files.video, "video/mp4");
+    addPath("audio.m4a", files.audio, "audio/mp4");
+    if (payload.media.captions) {
+      const data = Buffer.from(payload.media.captions);
+      list.push({ name: "captions.vtt", size: data.length, contentType: "text/vtt", data });
+    }
+    if (payload.media.poster) {
+      const data = Buffer.from(payload.media.poster, "base64");
+      list.push({ name: "poster.jpg", size: data.length, contentType: "image/jpeg", data });
+    }
+    const m = payload.recording.manifest;
+    const created = (await (
+      await cloudFetch(`${config.apiUrl}/v1/recordings`, config, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: o.title ?? m.title,
+          source_id: m.id,
+          ...(o.folder !== undefined && { folder: o.folder }),
+          blurred: payload.media.blurred === true,
+          ...(o.expiresInDays !== undefined && { expires_in_days: o.expiresInDays }),
+          provenance: {
+            agent: m.author.kind === "agent" ? (m.author.agent ?? "other") : null,
+            model: envVar("MODEL") ?? process.env.ANTHROPIC_MODEL ?? null,
+            author: m.author.name,
+          },
+          files: list.map((f) => ({ name: f.name, size: f.size, content_type: f.contentType })),
+        }),
+      })
+    ).json()) as Created;
+    for (const f of list) {
+      const target = created.upload.files.find((u) => u.name === f.name);
+      if (!target) throw new CliError(EXIT.usage, `The API gave no upload URL for ${f.name}.`);
+      await putFile(config, new URL(target.url, config.apiUrl).toString(), f);
+    }
+    const done = (await (
+      await cloudFetch(`${config.apiUrl}/v1/recordings/${created.id}/finalize`, config, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ share }),
+      })
+    ).json()) as Finalized;
+    return done;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+function needKey(config: CloudConfig): void {
+  if (!config.apiKey) throw new CliError(EXIT.usage, "Not logged in. Run lookhere login --api-key <key> (or set $LOOKHERE_API_KEY).");
+}
+
+function readPart(path: string, offset: number, length: number): Buffer {
+  const buf = Buffer.alloc(length);
+  const fd = openSync(path, "r");
+  try {
+    let n = 0;
+    while (n < length) {
+      const got = readSync(fd, buf, n, length - n, offset + n);
+      if (got === 0) break;
+      n += got;
+    }
+    return buf.subarray(0, n);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function bytesOf(f: UploadFile, offset = 0, length = f.size): Buffer {
+  return "data" in f ? f.data.subarray(offset, offset + length) : readPart(f.path, offset, length);
+}
+
+async function putFile(config: CloudConfig, url: string, f: UploadFile): Promise<void> {
+  const headers = { "Content-Type": f.contentType };
+  if (f.size <= SINGLE_MAX) {
+    await cloudFetch(url, config, { method: "PUT", headers, body: bytesOf(f) });
+    return;
+  }
+  const started = await cloudFetch(`${url}/uploads`, config, { method: "POST", headers });
+  const { upload_id } = (await started.json()) as { upload_id: string };
+  const parts: { part: number; etag: string }[] = [];
+  for (let offset = 0, part = 1; offset < f.size; offset += PART_BYTES, part++) {
+    const body = bytesOf(f, offset, Math.min(PART_BYTES, f.size - offset));
+    const res = await cloudFetch(`${url}/uploads/${encodeURIComponent(upload_id)}/parts/${part}`, config, { method: "PUT", body });
+    parts.push((await res.json()) as { part: number; etag: string });
+  }
+  await cloudFetch(`${url}/uploads/${encodeURIComponent(upload_id)}/complete`, config, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ parts }),
+  });
+}
+
+export function cloudCommands(program: Command, home: () => string): void {
+  program
+    .command("login")
+    .description("Save a LookHere cloud API key (from the web app, Settings > API keys)")
+    .requiredOption("--api-key <key>", "API key, lh_live_...")
+    .option("--api-url <url>", "API base URL (default: $LOOKHERE_API_URL or https://api.lookhere.dev)")
+    .option("--json", "Print JSON")
+    .action(async (o: { apiKey: string; apiUrl?: string; json?: boolean }) => {
+      const apiUrl = (o.apiUrl ?? readCloud(home()).apiUrl).replace(/\/+$/, "");
+      const config = { apiUrl, apiKey: o.apiKey };
+      const res = await cloudFetch(`${apiUrl}/v1/keys/current`, config);
+      const key = (await res.json()) as { id: string; name?: string; org?: { id: string; name: string }; scopes?: string[] };
+      writeCloud(home(), config);
+      print(o.json, { apiUrl, key }, `Logged in to ${apiUrl} as key "${key.name ?? key.id}"${key.org ? ` (org ${key.org.name})` : ""}.`);
+    });
+
+  program
+    .command("logout")
+    .description("Remove the saved API key")
+    .action(() => {
+      const removed = removeCloud(home());
+      print(false, null, removed ? "Logged out." : "Not logged in.");
+    });
+
+  program
+    .command("upload <src>")
+    .description("Upload a recording to the LookHere cloud and print its link. Blur is burned in, as in export.")
+    .option("--folder <name>", "Put it in this folder (made if missing)")
+    .option("--share [visibility]", "Share link: public (anyone with the link) or org. Bare --share = public. Default: org (members only)")
+    .option("--title <title>", "Title (default: the recording title)")
+    .option("--json", "Print JSON")
+    .action(async (srcArg: string, o: { folder?: string; share?: string | true; title?: string; json?: boolean }) => {
+      const share = o.share === true ? "public" : (o.share ?? "org");
+      if (share !== "public" && share !== "org") throw new CliError(EXIT.usage, `--share takes public or org, not "${share}".`);
+      const done = await uploadRecording(srcArg, { share, folder: o.folder, title: o.title, home: home() });
+      print(o.json, done, done.share_url ?? done.id);
+    });
+}
+

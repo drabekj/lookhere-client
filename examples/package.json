@@ -1,0 +1,13 @@
+{
+  "name": "@lookhere/examples",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The CI demo: a small shop with Playwright tests (one fails on purpose). See examples/ci-demo.",
+  "dependencies": {
+    "@lookhere/cli": "workspace:*",
+    "playwright-core": "1.65.1",
+    "@lookhere/playwright": "workspace:*",
+    "@playwright/test": "1.65.1"
+  }
+}

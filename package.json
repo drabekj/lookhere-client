@@ -1,0 +1,25 @@
+{
+  "name": "lookhere-client",
+  "private": true,
+  "description": "LookHere client: the open-source CLI, recorder, player and Playwright reporter. https://lookhere.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drabekj/lookhere-client.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

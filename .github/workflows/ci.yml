@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Playwright browser (CI demo test)
+        working-directory: examples
+        run: npx playwright install --with-deps chromium-headless-shell
+      - run: pnpm build
+      - run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+        env:
+          CHROME_PATH: /usr/bin/google-chrome

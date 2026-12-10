@@ -1,0 +1,89 @@
+{
+  "name": "@lookhere/cli",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Bug-repro recorder for AI agents: record a browser bug with video, steps, console and network, and read it with the CLI or MCP.",
+  "keywords": [
+    "bug-repro",
+    "bug-report",
+    "mcp",
+    "mcp-server",
+    "ai-agents",
+    "claude-code",
+    "playwright",
+    "chrome",
+    "screen-recording",
+    "console",
+    "network",
+    "qa",
+    "playwright-reporter",
+    "e2e",
+    "ci",
+    "github-actions",
+    "test-failures"
+  ],
+  "homepage": "https://lookhere.dev/docs/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drabekj/lookhere-client.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/drabekj/lookhere-client/issues",
+    "email": "hello@lookhere.dev"
+  },
+  "license": "MIT",
+  "mcpName": "dev.lookhere/lookhere",
+  "type": "module",
+  "bin": {
+    "lookhere": "./dist/main.js",
+    "exhibit": "./dist/main.js"
+  },
+  "exports": {
+    ".": "./dist/lib.js",
+    "./playwright": "./dist/playwright.js",
+    "./playwright/reporter": "./dist/playwright-reporter.js",
+    "./mcp-read": {
+      "types": "./src/mcpRead.ts",
+      "default": "./src/mcpRead.ts"
+    },
+    "./read-core": {
+      "types": "./src/core/read.ts",
+      "default": "./src/core/read.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "commander": "15.1.0",
+    "playwright-core": "1.65.1",
+    "ulid": "3.0.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@lookhere/format": "workspace:*",
+    "@lookhere/player": "workspace:*",
+    "@lookhere/recorder": "workspace:*",
+    "esbuild": "0.28.2",
+    "execa": "10.2.1",
+    "@playwright/test": "1.65.1"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.45"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  }
+}

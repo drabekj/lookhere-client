@@ -1,0 +1,289 @@
+/* LookHere player theme. Brand tokens + fonts come from @lookhere/brand (docs/brand/lookhere-design.md).
+   This file adds only player tokens: overlay, marker extras, agent cursor. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@lookhere/brand/theme.css";
+
+:root {
+  /* Overlay ink: dims the video for the spotlight shape. */
+  --overlay-dim: oklch(0 0 0 / 0.55);
+  /* White halo under marker ink, so magenta reads on blue or dark UIs. */
+  --annotation-halo: #ffffff;
+  /* Author chip on the video: fixed, like the marker ink. */
+  --annotation-chip: #ffffff;
+  --annotation-chip-ink: #45454d;
+  --annotation-chip-ring: #d9d9de;
+  /* Agent cursor on the video: fixed in both themes (the video does not change). White arrow, dark outline, cobalt accent. */
+  --cursor: #ffffff;
+  --cursor-outline: #111113;
+  --cursor-accent: #3b6bff;
+}
+
+.dark {
+  --overlay-dim: oklch(0 0 0 / 0.65);
+}
+
+@theme inline {
+  --color-overlay-dim: var(--overlay-dim);
+  --color-annotation-halo: var(--annotation-halo);
+  --color-annotation-chip: var(--annotation-chip);
+  --color-annotation-chip-ink: var(--annotation-chip-ink);
+  --color-annotation-chip-ring: var(--annotation-chip-ring);
+  --color-cursor: var(--cursor);
+  --color-cursor-outline: var(--cursor-outline);
+  --color-cursor-accent: var(--cursor-accent);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+}
+
+@layer components {
+  /* Thin, calm scrollbars for the panel lists. */
+  .lookhere-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  /* react-json-view-lite: our own class names (see NetworkDrawer), theme tokens only. */
+  .json-view {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: var(--ink-2);
+  }
+  .json-fields {
+    margin: 0;
+    padding: 0 0 0 14px;
+    border-left: 1px solid var(--border);
+    margin-left: 5px;
+  }
+  .json-view > .json-fields,
+  .json-view > div > .json-fields {
+    padding-left: 0;
+    border-left: 0;
+    margin-left: 0;
+  }
+  .json-child {
+    margin: 0;
+    padding: 0;
+  }
+  /* One accent rule: keys in ink, strings green, numbers and booleans amber. No blue. */
+  .json-key {
+    color: var(--foreground);
+    margin-right: 6px;
+  }
+  .json-clickable {
+    cursor: pointer;
+  }
+  .json-string {
+    color: var(--success);
+  }
+  .json-number,
+  .json-boolean {
+    color: var(--warning);
+  }
+  .json-null,
+  .json-other {
+    color: var(--muted-foreground);
+  }
+  .json-punctuation {
+    color: var(--muted-foreground);
+  }
+  .json-expand,
+  .json-collapse {
+    display: inline-block;
+    width: 12px;
+    margin-right: 2px;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    user-select: none;
+    transition: color var(--duration-fast);
+  }
+  .json-expand:hover,
+  .json-collapse:hover {
+    color: var(--foreground);
+  }
+  .json-expand::after {
+    content: "\25B8";
+  }
+  .json-collapse::after {
+    content: "\25BE";
+  }
+  .json-collapsed {
+    color: var(--muted-foreground);
+    cursor: pointer;
+    margin-right: 4px;
+  }
+  .json-collapsed::after {
+    content: "...";
+  }
+}
+
+/* Action chips (top lane). Each animation plays once on mount, then stays still. No idle motion. */
+@keyframes lh-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lh-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Click: the pointer presses around its tip. */
+@keyframes lh-press {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.82);
+  }
+}
+/* Click: a ring opens at the tip and fades. */
+@keyframes lh-ring {
+  0% {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+/* Open: a thin line fills, like a page load, then fades. */
+@keyframes lh-load {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+    animation-timing-function: var(--ease-out);
+  }
+  78% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes lh-nudge-left {
+  50% {
+    transform: translateX(-3px);
+  }
+}
+@keyframes lh-nudge-right {
+  50% {
+    transform: translateX(3px);
+  }
+}
+@keyframes lh-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Type: the caret blinks twice, then hides. */
+@keyframes lh-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes lh-key {
+  50% {
+    transform: translateY(1px);
+  }
+}
+/* Page change: a line sweeps across the top edge of the video (600ms), then fades (200ms). */
+@keyframes lh-sweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+    animation-timing-function: var(--ease-out);
+  }
+  75% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.lh-chip-in {
+  animation: lh-chip-in 220ms var(--ease-out) both;
+}
+.lh-press {
+  transform-box: view-box;
+  transform-origin: 4.5px 4.5px;
+  animation: lh-press 340ms var(--ease-out) both;
+}
+.lh-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lh-ring 750ms var(--ease-out) 80ms both;
+}
+.lh-load {
+  transform-origin: left;
+  animation: lh-load 900ms linear both;
+}
+.lh-nudge-left {
+  animation: lh-nudge-left 300ms var(--ease-out) both;
+}
+.lh-nudge-right {
+  animation: lh-nudge-right 300ms var(--ease-out) both;
+}
+.lh-turn {
+  animation: lh-turn 500ms var(--ease-out) both;
+}
+.lh-caret {
+  animation: lh-caret 250ms linear 2 both;
+}
+.lh-key {
+  animation: lh-key 200ms var(--ease-out) both;
+}
+.lh-sweep {
+  transform-origin: left;
+  animation: lh-sweep 800ms linear both;
+}
+
+/* Reduced motion: no transforms. The chip only fades; icons stay still; no load line, caret or sweep. */
+@media (prefers-reduced-motion: reduce) {
+  .lh-chip-in {
+    animation-name: lh-fade-in;
+  }
+  .lh-press,
+  .lh-nudge-left,
+  .lh-nudge-right,
+  .lh-turn,
+  .lh-key {
+    animation: none;
+  }
+  .lh-ring,
+  .lh-load,
+  .lh-caret,
+  .lh-sweep {
+    display: none;
+  }
+}

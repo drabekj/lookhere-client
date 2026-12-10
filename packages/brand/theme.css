@@ -1,0 +1,231 @@
+/* LookHere brand theme: fonts + design tokens for Tailwind v4 and shadcn. Guide: docs/brand/lookhere-design.md.
+   Use: `@import "tailwindcss"; @import "@lookhere/brand/theme.css";` Dark mode: class `dark` on <html>.
+   A re-skin of every LookHere app = edit this file. */
+@import "./fonts.css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+
+  /* Paper and ink. */
+  --background: #ffffff;
+  --surface: #fafafa;
+  --foreground: #1b1b1f;
+  --ink-2: #45454d;
+  --muted: #f4f4f5;
+  --muted-foreground: #6e6e76;
+  --border: #ececee;
+  --line: #d9d9de;
+
+  /* shadcn roles. */
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #1f4fe0;
+  --primary-foreground: #ffffff;
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --input: var(--line);
+  --ring: #1f4fe0;
+
+  /* The one accent: cobalt. Marks "where you are": active step, playhead, focus, primary button. */
+  --lookhere-accent: #1f4fe0;
+  --lookhere-accent-hover: #1a40b8;
+  --lookhere-accent-foreground: #ffffff;
+  --lookhere-accent-soft: #edf2fd;
+
+  /* Status. */
+  --success: #00875a;
+  --warning: #b54708;
+  --destructive: #d92d20;
+  --destructive-foreground: #ffffff;
+
+  /* The stage: the dark block that holds the video. Dark in both themes (our one bold element). */
+  --stage: #111113;
+  --stage-foreground: #ededef;
+  --stage-muted: #8e8e98;
+  --stage-line: #ffffff1f;
+  --stage-raised: #1d1d21;
+  --stage-accent: #6e9bff;
+  /* Scrim for pills over the video (captions, action chips). Same in both themes. */
+  --stage-scrim: #111113d9;
+
+  /* Marker: ink drawn on the video (boxes, arrows, notes). Same in both themes; never used for UI. */
+  --annotation: #d81b60;
+  --annotation-foreground: #ffffff;
+
+  /* Accent mark: flat highlighter block behind mono commands and one key phrase per section. Text on it = ink. */
+  --mark: #dce6ff;
+
+  /* Glow stops: gradients only, and only in the 3 allowed places (guide: "Gradients"). Same in both themes. */
+  --glow-1: #7fb2ff;
+  --glow-2: #1f4fe0;
+  --glow-3: #8fe3ff;
+
+  /* Depth: only things that float get a shadow. */
+  --shadow-float: 0 24px 60px -24px #0000004d, 0 0 0 1px #0000000a;
+  --shadow-pop: 0 8px 32px #0000001a, 0 2px 8px #0000000d;
+
+  /* Motion. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-reveal: 550ms;
+}
+
+.dark {
+  --background: #0e0e10;
+  --surface: #141416;
+  --foreground: #ededef;
+  --ink-2: #c2c2c8;
+  --muted: #1c1c1f;
+  --muted-foreground: #93939c;
+  --border: #ffffff14;
+  --line: #ffffff24;
+
+  --card: #141416;
+  --popover: #1c1c1f;
+  --primary: #6e9bff;
+  --primary-foreground: #0e0e10;
+  --ring: #6e9bff;
+
+  --lookhere-accent: #6e9bff;
+  --lookhere-accent-hover: #8db0ff;
+  --lookhere-accent-foreground: #0e0e10;
+  --lookhere-accent-soft: #14264a;
+
+  --success: #3dd68c;
+  --warning: #fdb022;
+  --destructive: #ff6b5e;
+  --destructive-foreground: #0e0e10;
+
+  --stage: #08080a;
+  --stage-line: #ffffff1a;
+  --stage-raised: #18181b;
+
+  --mark: #1e3366;
+
+  --shadow-float: 0 0 0 1px #ffffff12;
+  --shadow-pop: 0 8px 32px #00000080, 0 0 0 1px #ffffff14;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-wordmark: "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+
+  --shadow-float: var(--shadow-float);
+  --shadow-pop: var(--shadow-pop);
+  --ease-out-soft: var(--ease-out);
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-lookhere: var(--lookhere-accent);
+  --color-lookhere-hover: var(--lookhere-accent-hover);
+  --color-lookhere-foreground: var(--lookhere-accent-foreground);
+  --color-lookhere-soft: var(--lookhere-accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-stage: var(--stage);
+  --color-stage-foreground: var(--stage-foreground);
+  --color-stage-muted: var(--stage-muted);
+  --color-stage-line: var(--stage-line);
+  --color-stage-raised: var(--stage-raised);
+  --color-stage-accent: var(--stage-accent);
+  --color-stage-scrim: var(--stage-scrim);
+  --color-annotation: var(--annotation);
+  --color-annotation-foreground: var(--annotation-foreground);
+  --color-mark: var(--mark);
+  --color-glow-1: var(--glow-1);
+  --color-glow-2: var(--glow-2);
+  --color-glow-3: var(--glow-3);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  :where(code, kbd, samp, pre) {
+    font-family: var(--font-mono);
+  }
+  /* Data must read as typed: no ligatures (mono ligatures would turn != into a single glyph). */
+  :where(.font-mono, code, kbd, samp, pre) {
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-property: opacity, color, background-color, border-color !important;
+      animation-duration: 1ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Accent mark: flat highlighter block behind inline text. Never in headlines. Static in the player. */
+  .lh-mark {
+    background: var(--mark);
+    color: var(--foreground);
+    padding: 0.05em 0.3em;
+    border-radius: 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  /* Text wordmark: lowercase "lookhere" in Source Serif 4. No picture mark. */
+  .lh-wordmark {
+    font-family: var(--font-wordmark);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-feature-settings: normal;
+    font-variant-ligatures: normal;
+    display: inline-flex;
+    align-items: flex-start;
+  }
+  /* ".dev" set small in the sans, top right of the wordmark, like an index. */
+  .lh-wordmark-tld {
+    font-family: var(--font-sans);
+    font-size: max(0.32em, 8px);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1;
+    margin-left: 0.08em;
+    margin-top: 0.1em;
+  }
+}

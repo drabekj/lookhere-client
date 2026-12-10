@@ -1,0 +1,57 @@
+{
+  "name": "@lookhere/playwright",
+  "version": "0.1.1",
+  "description": "Playwright reporter and fixture: when an e2e test fails in CI, get one offline HTML file with video, steps, console, network and the failed assertion. Humans and coding agents can read it.",
+  "keywords": [
+    "playwright",
+    "playwright-reporter",
+    "e2e",
+    "ci",
+    "github-actions",
+    "test-failures",
+    "flaky-tests",
+    "debugging",
+    "ai-agents",
+    "lookhere"
+  ],
+  "homepage": "https://lookhere.dev/use-cases/ci-test-failures",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drabekj/lookhere-client.git",
+    "directory": "packages/playwright"
+  },
+  "bugs": {
+    "url": "https://github.com/drabekj/lookhere-client/issues",
+    "email": "hello@lookhere.dev"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./reporter": {
+      "types": "./reporter.d.ts",
+      "default": "./reporter.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "reporter.js",
+    "reporter.d.ts",
+    "ffmpeg.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@lookhere/cli": "workspace:*",
+    "@ffmpeg-installer/ffmpeg": "1.1.0"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.45"
+  }
+}

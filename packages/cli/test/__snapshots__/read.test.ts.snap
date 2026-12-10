@@ -1,0 +1,66 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`lookhere read > agentText(sample) snapshot 1`] = `
+"# Recording: Load fails with 500
+
+Recording id: ex_01m8yex9hzycezj3v3xbnks60a
+URL: http://127.0.0.1:4173
+Duration: 0:04
+Author: make-sample (agent)
+Recorded: 2026-12-03T17:23:23.074Z
+Browser: Chrome/158.0.8127.107, darwin 25.6.0, 1920x992
+Jira: https://example.atlassian.net/browse/DEMO-1
+Counts: 7 console, 6 network, 4 actions, 1 navigations, 5 errors, 3 marks
+
+## Errors (5)
+
+- [0:00 #7] GET http://127.0.0.1:4173/favicon.ico → 404 (Other, 2ms)
+- [0:01 #11] GET http://127.0.0.1:4173/api/fail → 500 (Fetch, 1ms)
+- [0:02 #15] POST http://127.0.0.1:4173/api/save → 404 (Fetch, 2ms)
+- [0:03 #17] error: Load failed: /api/fail returned 500
+- [0:03 #19] exception: Error: fixture crash
+
+## Marks (3)
+
+- [0:01 m1] 1. Load data - Click Load. The second request fails with 500.
+- [0:02 m2] 2. Fill login - Type the email and the password. Save fails with 404.
+- [0:03 m3] 3. Crash - Click Crash. The page throws.
+
+## Actions (4)
+
+- [0:00 #9] click #load "Load"
+- [0:02 #13] input #email = "jane@example.com"
+- [0:02 #14] input #pw = "•••"
+- [0:03 #18] click #crash "Crash"
+
+## Failed requests (3)
+
+### [0:00 #7] GET http://127.0.0.1:4173/favicon.ico → 404 (Other, 2ms)
+
+Response content-type: text/plain
+
+Body: not-captured
+
+### [0:01 #11] GET http://127.0.0.1:4173/api/fail → 500 (Fetch, 1ms)
+
+Response content-type: application/json
+
+Body: not-captured
+
+### [0:02 #15] POST http://127.0.0.1:4173/api/save → 404 (Fetch, 2ms)
+
+Response content-type: text/plain
+
+Request body:
+
+\`\`\`json
+{"draft":true}
+\`\`\`
+
+Response body:
+
+\`\`\`
+not found
+\`\`\`
+"
+`;

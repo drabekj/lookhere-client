@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>LookHere motion fixture</title>
+    <style>
+      body {
+        margin: 0;
+        font: 16px sans-serif;
+        background: #f4f4f5;
+      }
+      .bar {
+        position: absolute;
+        top: 40%;
+        left: 0;
+        width: 160px;
+        height: 120px;
+        background: #2563eb;
+        animation: move 4s linear infinite alternate;
+      }
+      @keyframes move {
+        to {
+          transform: translateX(1700px);
+        }
+      }
+      #tick {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>LookHere motion fixture</h1>
+    <p id="tick">0</p>
+    <div class="bar"></div>
+    <script>
+      let n = 0;
+      setInterval(
+        () => (document.getElementById("tick").textContent = String(++n)),
+        100,
+      );
+    </script>
+  </body>
+</html>

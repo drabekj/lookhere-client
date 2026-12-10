@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>LookHere annotate fixture</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      #target {
+        position: absolute;
+        left: 100px;
+        top: 50px;
+        width: 200px;
+        height: 40px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-sizing: border-box;
+      }
+      #edge {
+        position: absolute;
+        left: -50px;
+        top: 200px;
+        width: 100px;
+        height: 30px;
+      }
+      #gone {
+        display: none;
+      }
+      #invisible {
+        visibility: hidden;
+      }
+      #far {
+        position: absolute;
+        left: 10px;
+        top: 5000px;
+        width: 50px;
+        height: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Known CSS boxes for selector resolve tests. -->
+    <button id="target">Target</button>
+    <div id="edge">Edge</div>
+    <div id="gone">Gone</div>
+    <div id="invisible">Invisible</div>
+    <div id="far">Far</div>
+  </body>
+</html>
