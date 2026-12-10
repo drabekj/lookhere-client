@@ -496,12 +496,33 @@ function cues(vtt: string): { id: string; startMs: number; endMs: number }[] {
   return [...vtt.matchAll(/^(\S+)\n(\S+) --> (\S+)$/gm)].map((m) => ({ id: m[1]!, startMs: ms(m[2]!), endMs: ms(m[3]!) }));
 }
 
+/** True for a time (video with holds) in the repeated frames of a hold: [hold start, hold start + addMs). */
+function holdSpans(holds: Hold[]): (t: number) => boolean {
+  let offset = 0;
+  const spans = [...holds]
+    .sort((a, b) => a.atMs - b.atMs)
+    .map((h) => {
+      const from = h.atMs + offset;
+      offset += h.addMs;
+      return [from, from + h.addMs] as const;
+    });
+  return (t) => spans.some(([from, to]) => t >= from && t < to);
+}
+
 const readJsonl = async (path: string) =>
   (await readFile(path, "utf8"))
     .split("\n")
     .filter((l) => l.trim())
     .map((l) => JSON.parse(l) as Record<string, unknown> & { t: number });
 const readJson = async <T = Record<string, unknown>[]>(path: string) => JSON.parse(await readFile(path, "utf8")) as T;
+
+describe("holdSpans (test helper)", () => {
+  it("the repeated frames of each hold, on the clock with holds", () => {
+    // Holds at 1000 (+500) and 2000 (+300): repeats at [1000, 1500) and [2500, 2800).
+    const inHold = holdSpans([{ atMs: 2000, addMs: 300 }, { atMs: 1000, addMs: 500 }]);
+    expect([960, 1000, 1460, 1500, 2460, 2500, 2760, 2800].map(inHold)).toEqual([false, true, true, false, false, true, true, false]);
+  });
+});
 
 describe("lookhere narrate pacing (holds)", () => {
   let home: string;
@@ -550,9 +571,13 @@ describe("lookhere narrate pacing (holds)", () => {
     const videoMs = await probeMs(video);
     const kept = await keptFrames(video);
     expect(kept && kept.length).toBeGreaterThan(10);
+    // A hold repeats one frame, but x264 can still put a tiny refinement in a repeat (seen with the
+    // x86 build of Ubuntu ffmpeg 8.0.1: one chroma block, max 3 levels). That is not a visible
+    // change: kept frames inside a hold do not count.
+    const inHold = holdSpans(await holdsOf());
     const events = (await readJsonl(join(dir, "events.jsonl"))) as unknown as RecordingEvent[];
     const changes = videoChanges({
-      kept: kept!,
+      kept: kept!.filter((f) => !inHold(f)),
       events,
       annotations: await readJson<Annotation[]>(join(dir, "annotations.json")),
       marks: await readJson<Mark[]>(join(dir, "marks.json")),

@@ -1,6 +1,6 @@
 {
   "name": "@lookhere/playwright",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "description": "Playwright reporter and fixture: when an e2e test fails in CI, get one offline HTML file with video, steps, console, network and the failed assertion. Humans and coding agents can read it.",
   "keywords": [
     "playwright",

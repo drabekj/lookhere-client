@@ -1,6 +1,6 @@
 {
   "name": "@lookhere/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Bug-repro recorder for AI agents: record a browser bug with video, steps, console and network, and read it with the CLI or MCP.",
   "keywords": [
