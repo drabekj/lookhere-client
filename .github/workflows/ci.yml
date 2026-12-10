@@ -17,8 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - name: ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # A current ffmpeg (the narration timing tests need the mpdecimate of ffmpeg 7+; Ubuntu apt has 6.1).
+      - uses: FedericoCarboni/setup-ffmpeg@v3
+        with: { ffmpeg-version: release }
       - name: Playwright browser (CI demo test)
         working-directory: examples
         run: npx playwright install --with-deps chromium-headless-shell
