@@ -1,0 +1,14 @@
+.github/workflows/ci.yml
+  h_b233903db42c6c 20-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2781d147bdcb308ef3c398905258579683ea6de1",
+  "prompts": {},
+  "humans": {
+    "h_b233903db42c6c": {
+      "author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
