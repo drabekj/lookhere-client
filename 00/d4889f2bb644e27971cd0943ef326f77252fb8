@@ -1,0 +1,21 @@
+packages/cli/package.json
+  s_1ad7620dac8520::t_90c2354d4d17cb 3
+packages/playwright/package.json
+  s_1ad7620dac8520::t_6d669b537fdb14 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "00d4889f2bb644e27971cd0943ef326f77252fb8",
+  "prompts": {},
+  "sessions": {
+    "s_1ad7620dac8520": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "02fd7a6b-d85f-4c8e-960e-2edc4c7e2dbf",
+        "model": "unknown"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
