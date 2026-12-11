@@ -1,0 +1,31 @@
+packages/recorder/src/annotate.ts
+  s_1ad7620dac8520::t_d7c268fa282a24 22-27,63,104-112,130-136
+packages/recorder/src/capture/video.ts
+  s_1ad7620dac8520::t_d7c268fa282a24 5,18-22,72,91,102-111,268-292
+  s_1ad7620dac8520::t_f90894220cc95a 293-294
+packages/recorder/test/session.test.ts
+  s_1ad7620dac8520::t_d7c268fa282a24 474-507
+packages/recorder/src/capture/actions.ts
+  s_1ad7620dac8520::t_d7c268fa282a24 3,182,184,187-190,196-197
+packages/recorder/src/session.ts
+  s_1ad7620dac8520::t_d7c268fa282a24 15,192-193,258,260-274,277,279,323
+packages/recorder/test/video.test.ts
+  s_1ad7620dac8520::t_d7c268fa282a24 10,210-230
+  s_1ad7620dac8520::t_64d8479c3882fc 231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b54ddaa5a9ee972b1d75213aa431e027d46cd775",
+  "prompts": {},
+  "sessions": {
+    "s_1ad7620dac8520": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "02fd7a6b-d85f-4c8e-960e-2edc4c7e2dbf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
