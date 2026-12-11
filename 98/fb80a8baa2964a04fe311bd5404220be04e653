@@ -1,0 +1,31 @@
+packages/format/src/browser.ts
+  s_9298aea8cfa0ee::t_1ce02aec09779b 7
+packages/format/src/agentReport.ts
+  s_9298aea8cfa0ee::t_1ce02aec09779b 1-104
+packages/cli/test/blur.test.ts
+  s_9298aea8cfa0ee::t_1ce02aec09779b 21,34,44-45,52
+packages/format/src/agentText.ts
+  s_9298aea8cfa0ee::t_1ce02aec09779b 129-130
+packages/format/src/index.ts
+  s_9298aea8cfa0ee::t_1ce02aec09779b 3
+packages/cli/src/blur.ts
+  s_9298aea8cfa0ee::t_1ce02aec09779b 16,38-40,51
+packages/format/test/agentReport.test.ts
+  s_9298aea8cfa0ee::t_1ce02aec09779b 1-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "98fb80a8baa2964a04fe311bd5404220be04e653",
+  "prompts": {},
+  "sessions": {
+    "s_9298aea8cfa0ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86fb92d1-547c-4058-b67d-14f8df5d5d62",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
