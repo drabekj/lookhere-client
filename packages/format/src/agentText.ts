@@ -126,7 +126,8 @@ export function isFailedRequest(e: RecordingEvent): e is NetworkEvent {
   return e.type === "network" && isErrorEvent(e);
 }
 
-function quote(s: string, max = 200): string {
+/** One line, at most `max` chars (then `…`). */
+export function quote(s: string, max = 200): string {
   const one = s.replace(/\s+/g, " ").trim();
   return one.length > max ? `${one.slice(0, max)}…` : one;
 }
