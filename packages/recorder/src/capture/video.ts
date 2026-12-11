@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync } from "node:fs";
 import { envVar } from "@lookhere/format";
 import type { CDPSession } from "playwright-core";
+import type { FrameMap } from "../annotate.js";
 import type { Clock } from "./clock.js";
 import { withTimeout } from "./timeout.js";
 
@@ -14,6 +15,11 @@ export type VideoOptions = {
   ffmpegPath?: string;
   /** Called once, when the encoder starts: output size and the CSS size of the first frame. */
   onFirstFrame?: (f: FirstFrame) => void;
+  /**
+   * Called with the first frame (after `onFirstFrame`) and each time the frame size or the CSS
+   * size changes later (the page viewport changed): how CSS px map to video px from now on.
+   */
+  onFrameMap?: (m: FrameMap, css: { width: number; height: number }) => void;
 };
 
 /** `width`/`height`: video px (the output size). `cssWidth`/`cssHeight`: page CSS px, if Chrome sent them. */
@@ -63,6 +69,7 @@ export async function startVideo(
   let enc: Encoder | undefined;
   let last: Buffer | undefined;
   let written = 0;
+  let mapKey = "";
 
   /** Writes `last` until the video reaches `atMs`. */
   const holdUntil = (atMs: number) => {
@@ -81,8 +88,8 @@ export async function startVideo(
       typeof f.metadata.timestamp === "number"
         ? clock.fromWallMs(f.metadata.timestamp * 1000)
         : clock.now();
+    const size = jpegSize(jpeg);
     if (!enc) {
-      const size = jpegSize(jpeg);
       if (!size) return; // not a JPEG we can read; wait for the next frame
       enc = new Encoder(ffmpegPath, outPath, even(size.width), even(size.height));
       const { deviceWidth, deviceHeight } = f.metadata;
@@ -91,6 +98,16 @@ export async function startVideo(
         height: enc.height,
         ...(deviceWidth && deviceHeight ? { cssWidth: deviceWidth, cssHeight: deviceHeight } : {}),
       });
+    }
+    if (size) {
+      // A later frame of another size is scaled and padded into the video (see Encoder), so
+      // the CSS px -> video px map changes with it.
+      const css = { width: f.metadata.deviceWidth || size.width, height: f.metadata.deviceHeight || size.height };
+      const key = `${size.width}x${size.height}/${css.width}x${css.height}`;
+      if (key !== mapKey) {
+        mapKey = key;
+        opts.onFrameMap?.(frameMap({ width: enc.width, height: enc.height }, size, css), css);
+      }
     }
     holdUntil(t);
     last = jpeg;
@@ -246,6 +263,33 @@ class Encoder {
       throw new Error(`ffmpeg exited with code ${code}:\n${this.stderr.trim()}`);
     }
   }
+}
+
+type Size = { width: number; height: number };
+
+/**
+ * CSS px -> video px for a frame of `jpeg` size that shows `css` px of the page, in a video of
+ * `out` size. Same math as the Encoder filter: fit inside (ffmpeg `force_original_aspect_ratio=
+ * decrease`), round down to even, center with bars (pad x/y round down to even for yuv420p).
+ * Example: video 1440x812 (first frame), the page then emulates 1440x900: the frame is drawn
+ * 1298x812 with 70 px bars left and right, scale 0.9014 and offset x 70.
+ */
+export function frameMap(out: Size, jpeg: Size, css: Size): FrameMap {
+  let w = out.width;
+  let h = out.height;
+  if (jpeg.width !== out.width || jpeg.height !== out.height) {
+    w = Math.min(out.width, Math.round((out.height * jpeg.width) / jpeg.height));
+    h = Math.min(out.height, Math.round((out.width * jpeg.height) / jpeg.width));
+    w -= w % 2;
+    h -= h % 2;
+  }
+  const ox = Math.floor((out.width - w) / 2) & ~1;
+  const oy = Math.floor((out.height - h) / 2) & ~1;
+  return {
+    size: { width: out.width, height: out.height },
+    scale: { x: w / css.width, y: h / css.height },
+    ...(ox || oy ? { offset: { x: ox, y: oy } } : {}),
+  };
 }
 
 /** `$LOOKHERE_FFMPEG`, then `ffmpeg` on PATH, then Homebrew paths. */

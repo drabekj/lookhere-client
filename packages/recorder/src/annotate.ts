@@ -19,6 +19,12 @@ export type AnnotateInput = {
 export type Rect = Annotation["rect"];
 type Size = { width: number; height: number };
 type Scale = { x: number; y: number };
+/**
+ * How page CSS px map to video px: `video = offset + css * scale`, clipped to `size` (the video).
+ * `offset` is set when the page is drawn smaller inside the video, with bars (the viewport
+ * changed after the first frame; see `frameMap` in capture/video.ts). Default 0.
+ */
+export type FrameMap = { size: Size; scale: Scale; offset?: { x: number; y: number } };
 
 const SELECTOR_TIMEOUT_MS = 2000;
 
@@ -54,7 +60,7 @@ export async function resolveSelector(page: Page, selector: string, viewport: Si
 export class Annotations {
   private readonly items: Annotation[] = [];
   private readonly held: Annotation[] = [];
-  private frame: { size: Size; scale: Scale } | undefined;
+  private frame: FrameMap | undefined;
 
   constructor(
     private readonly author: string,
@@ -95,7 +101,15 @@ export class Annotations {
 
   /** First frame: frame size and video px per CSS px. Scales the held rects. */
   onFirstFrame(size: Size, scale: Scale): void {
-    this.frame = { size, scale };
+    this.onFrameMap({ size, scale });
+  }
+
+  /**
+   * The CSS px -> video px map now (first frame, or a viewport change later). New selector rects
+   * use it; on the first call the held rects are scaled with it. Rects already scaled stay.
+   */
+  onFrameMap(map: FrameMap): void {
+    this.frame = map;
     if (this.held.length === 0) return;
     for (const a of this.held.splice(0)) a.rect = rectToVideo(a.rect, this.frame);
     this.save(this.items);
@@ -113,11 +127,13 @@ function nextId(list: readonly Annotation[]): number {
 }
 
 /** CSS px -> video px, rounded and clipped to the frame. A rect fully outside keeps 1 px. */
-export function rectToVideo(r: Rect, f: { size: Size; scale: Scale }): Rect {
-  const x0 = Math.round(r.x * f.scale.x);
-  const y0 = Math.round(r.y * f.scale.y);
-  const x1 = Math.round((r.x + r.w) * f.scale.x);
-  const y1 = Math.round((r.y + r.h) * f.scale.y);
+export function rectToVideo(r: Rect, f: FrameMap): Rect {
+  const ox = f.offset?.x ?? 0;
+  const oy = f.offset?.y ?? 0;
+  const x0 = Math.round(ox + r.x * f.scale.x);
+  const y0 = Math.round(oy + r.y * f.scale.y);
+  const x1 = Math.round(ox + (r.x + r.w) * f.scale.x);
+  const y1 = Math.round(oy + (r.y + r.h) * f.scale.y);
   const c = clip({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, f.size);
   return c ?? { x: Math.min(Math.max(0, x0), f.size.width - 1), y: Math.min(Math.max(0, y0), f.size.height - 1), w: 1, h: 1 };
 }

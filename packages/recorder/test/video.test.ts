@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { chromium, type Browser, type CDPSession, type Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { Clock } from "../src/capture/clock.js";
-import { startVideo } from "../src/capture/video.js";
+import { frameMap, startVideo } from "../src/capture/video.js";
 import { launchChrome, type LaunchedChrome } from "./chrome.js";
 import { startFixture, type Fixture } from "./fixture/server.js";
 
@@ -206,4 +206,26 @@ describe("video", () => {
     await sleep(300);
     await expect(video.stop()).rejects.toThrow(/ffmpeg exited with code \d+[\s\S]*missing-dir/);
   }, 20_000);
+});
+
+describe("frameMap (CSS px -> video px, same fit as the Encoder filter)", () => {
+  it("same size as the video: scale CSS -> frame, no offset", () => {
+    expect(frameMap({ width: 1440, height: 812 }, { width: 1440, height: 812 }, { width: 1440, height: 812 })).toEqual({
+      size: { width: 1440, height: 812 },
+      scale: { x: 1, y: 1 },
+    });
+  });
+
+  it("Grafana case: video 1440x812, page then 1440x900 -> drawn 1298x812, bars of 70 px", () => {
+    const m = frameMap({ width: 1440, height: 812 }, { width: 1440, height: 900 }, { width: 1440, height: 900 });
+    expect(m.offset).toEqual({ x: 70, y: 0 });
+    expect(m.scale.x).toBeCloseTo(1298 / 1440, 6);
+    expect(m.scale.y).toBeCloseTo(812 / 900, 6);
+  });
+
+  it("wider page: bars top and bottom; HiDPI frame size does not change the CSS scale", () => {
+    const m = frameMap({ width: 800, height: 600 }, { width: 2000, height: 1000 }, { width: 1000, height: 500 });
+    expect(m.offset).toEqual({ x: 0, y: 100 });
+    expect(m.scale).toEqual({ x: 0.8, y: 0.8 });
+  });
 });

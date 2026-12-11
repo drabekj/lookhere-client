@@ -1,6 +1,6 @@
 import type { RecordingEvent } from "@lookhere/format";
 import type { CDPSession } from "playwright-core";
-import { rectToVideo, type Rect } from "../annotate.js";
+import { rectToVideo, type FrameMap, type Rect } from "../annotate.js";
 import type { Sanitizer } from "../sanitize.js";
 import { ACTIONS_LISTENER } from "./actions-listener.js";
 import type { Clock } from "./clock.js";
@@ -176,25 +176,25 @@ function parse(payload: string): Payload | undefined {
   return p as Payload;
 }
 
-type Frame = { size: { width: number; height: number }; scale: { x: number; y: number } };
-
 /**
  * Ruling R7: the listener sends CSS px; the recording uses video px (like annotation rects).
  * Pointer x/y (click, move) and rect are clipped to the frame. Scroll x/y and fromX/fromY are
- * page offsets: scaled, not clipped. No frame yet: nothing changes.
+ * page offsets: scaled, not clipped, no `offset`. No frame yet: nothing changes.
  */
-export function scaleAction(e: ActionEvent, f: Frame | undefined): void {
+export function scaleAction(e: ActionEvent, f: FrameMap | undefined): void {
   if (!f) return;
   const pointer = e.kind !== "scroll";
-  if (e.x !== undefined) e.x = scale1(e.x, f.scale.x, pointer ? f.size.width : undefined);
-  if (e.y !== undefined) e.y = scale1(e.y, f.scale.y, pointer ? f.size.height : undefined);
+  const ox = pointer ? (f.offset?.x ?? 0) : 0;
+  const oy = pointer ? (f.offset?.y ?? 0) : 0;
+  if (e.x !== undefined) e.x = scale1(e.x, f.scale.x, pointer ? f.size.width : undefined, ox);
+  if (e.y !== undefined) e.y = scale1(e.y, f.scale.y, pointer ? f.size.height : undefined, oy);
   if (e.fromX !== undefined) e.fromX = scale1(e.fromX, f.scale.x, undefined);
   if (e.fromY !== undefined) e.fromY = scale1(e.fromY, f.scale.y, undefined);
   if (e.rect) e.rect = rectToVideo(e.rect, f);
 }
 
-function scale1(v: number, s: number, size: number | undefined): number {
-  const r = Math.round(v * s);
+function scale1(v: number, s: number, size: number | undefined, offset = 0): number {
+  const r = Math.round(offset + v * s);
   return size === undefined ? r : Math.min(Math.max(0, r), size - 1);
 }
 

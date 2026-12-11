@@ -471,4 +471,38 @@ describe("recording session", () => {
     expect(moves.length).toBeGreaterThanOrEqual(1);
     expect(moves.at(-1)).toMatchObject({ x: click.x, y: click.y, selector: "" });
   }, 60_000);
+  it("viewport grows mid-recording (setViewportSize) -> clicks and annotations map into the barred video", async () => {
+    // Regression: Grafana repros called setViewportSize(1440x900) after the start in a 1440x812
+    // window. ffmpeg fits the taller frames into the first frame size with bars left and right;
+    // the recorder kept the first-frame scale, so overlays were up and left of the real element.
+    const page = await driver();
+    await page.setViewportSize({ width: 800, height: 450 });
+    const rec = await start();
+    await page.waitForLoadState("load");
+    await sleep(500);
+    await page.setViewportSize({ width: 800, height: 600 }); // taller: drawn 600 -> 450 high
+    await sleep(800);
+    await page.locator("#load").scrollIntoViewIfNeeded();
+    const box = (await page.locator("#load").boundingBox())!;
+    const cx = Math.round(box.x + box.width / 2);
+    const cy = Math.round(box.y + box.height / 2);
+    await page.mouse.click(cx, cy);
+    const ann = await rec.addAnnotation({ shape: "box", forMs: 1000, selector: "#load" });
+    await sleep(300);
+    await rec.stop();
+    const ex = await readRecording(rec.dir);
+    expect(ex.manifest.env.viewport).toEqual({ width: 800, height: 450 });
+    // 800x600 into 800x450: s = 0.75, drawn 600x450, bars of 100 px left and right.
+    const s = 0.75;
+    const ox = 100;
+    const click = ex.events.find((e): e is ActionEvent => e.type === "action" && e.kind === "click")!;
+    expect(Math.abs(click.x! - (ox + cx * s))).toBeLessThanOrEqual(2);
+    expect(Math.abs(click.y! - cy * s)).toBeLessThanOrEqual(2);
+    expect(Math.abs(click.rect!.x - (ox + box.x * s))).toBeLessThanOrEqual(2);
+    expect(Math.abs(ann.rect.x - (ox + box.x * s))).toBeLessThanOrEqual(2);
+    expect(Math.abs(ann.rect.y - box.y * s)).toBeLessThanOrEqual(2);
+    expect(Math.abs(ann.rect.w - box.width * s)).toBeLessThanOrEqual(2);
+    const info = ex.events.find((e) => e.type === "info" && e.text.startsWith("Viewport changed"));
+    expect(info).toMatchObject({ text: "Viewport changed to 800x600 CSS px; the video shows it smaller, with bars." });
+  }, 60_000);
 });

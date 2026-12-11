@@ -12,7 +12,7 @@ import {
   type Manifest,
   type Mark,
 } from "@lookhere/format";
-import { Annotations, resolveSelector, type AnnotateInput } from "./annotate.js";
+import { Annotations, resolveSelector, type AnnotateInput, type FrameMap } from "./annotate.js";
 import type { MarkInput } from "./ipc.js";
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from "playwright-core";
 import { MoveFilter, attachActions, scaleAction, type ActionsCapture } from "./capture/actions.js";
@@ -189,7 +189,8 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
   /** Actions with x/y or rect that came before the first frame, so before the scale is known. */
   const held: ActionEvent[] = [];
   let scale: { x: number; y: number } | undefined;
-  let frame: { size: { width: number; height: number }; scale: { x: number; y: number } } | undefined;
+  /** CSS px -> video px now. It changes when the page viewport changes mid-recording. */
+  let frame: FrameMap | undefined;
   // After scaling: the 12 video px rule for moves. A held move can come later (timer).
   const moves = new MoveFilter((e) => {
     if (!sealed) log.append(e);
@@ -253,19 +254,29 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
 
   const onFirstFrame = (f: FirstFrame) => {
     manifest.env.viewport = { width: f.width, height: f.height };
-    scale = f.cssWidth && f.cssHeight ? { x: f.width / f.cssWidth, y: f.height / f.cssHeight } : { x: 1, y: 1 };
-    frame = { size: { width: f.width, height: f.height }, scale };
-    if (!sealed) for (const e of held.splice(0)) write(e);
-    frameCame();
-    try {
-      annotations.onFirstFrame({ width: f.width, height: f.height }, scale);
-    } catch {
-      // disk error: the rects stay scaled in memory; the next annotation writes them
-    }
     try {
       writeManifest();
     } catch {
       // the final write retries
+    }
+  };
+  /** First frame, and each viewport change after it (e.g. a script calls `setViewportSize`). */
+  const onFrameMap = (m: FrameMap, css: { width: number; height: number }) => {
+    const first = !frame;
+    frame = m;
+    scale = m.scale;
+    if (!first && !sealed) {
+      const bars = m.offset ? "; the video shows it smaller, with bars" : "";
+      sink({ t: clock.now(), type: "info", text: `Viewport changed to ${css.width}x${css.height} CSS px${bars}.` });
+    }
+    if (first) {
+      if (!sealed) for (const e of held.splice(0)) write(e);
+      frameCame();
+    }
+    try {
+      annotations.onFrameMap(m);
+    } catch {
+      // disk error: the rects stay scaled in memory; the next annotation writes them
     }
   };
 
@@ -309,7 +320,7 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
       rules: s.rules,
     });
     actions = await attachActions(cdp, clock, sink, s);
-    video = await startVideo(cdp, clock, join(dir, "video.mp4"), { onFirstFrame });
+    video = await startVideo(cdp, clock, join(dir, "video.mp4"), { onFirstFrame, onFrameMap });
   } catch (err) {
     sealed = true;
     log.close();
