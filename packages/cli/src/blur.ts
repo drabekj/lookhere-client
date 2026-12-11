@@ -13,7 +13,7 @@ const MAX_RADIUS = 20;
 const TIMEOUT_MS = 10 * 60_000;
 
 type Frame = { width: number; height: number };
-type Box = { x: number; y: number; w: number; h: number; r: number; fromS: string; toS: string };
+type Box = { x: number; y: number; w: number; h: number; r: number; cr: number; fromS: string; toS: string };
 
 const evenDown = (v: number) => 2 * Math.floor(v / 2);
 const evenUp = (v: number) => 2 * Math.ceil(v / 2);
@@ -35,7 +35,9 @@ function boxOf(a: Annotation, frame: Frame): Box | undefined {
   const h = Math.min(evenDown(frame.height), evenUp(y1)) - y;
   if (w < MIN_SIDE || h < MIN_SIDE) return undefined;
   const r = Math.max(1, Math.min(MAX_RADIUS, Math.floor(Math.min(w, h) / 4)));
-  return { x, y, w, h, r, fromS: (a.fromMs / 1000).toFixed(3), toS: (a.toMs / 1000).toFixed(3) };
+  // The chroma planes are half size (yuv420), and ffmpeg 7.x needs radius < half the plane side.
+  const cr = Math.max(0, Math.min(r, Math.floor(Math.min(w, h) / 4) - 1));
+  return { x, y, w, h, r, cr, fromS: (a.fromMs / 1000).toFixed(3), toS: (a.toMs / 1000).toFixed(3) };
 }
 
 /**
@@ -46,7 +48,7 @@ export function blurFilter(blurs: Annotation[], frame: Frame): string | undefine
   const boxes = blurs.filter((a) => a.shape === "blur").flatMap((a) => boxOf(a, frame) ?? []);
   if (boxes.length === 0) return undefined;
   const parts = [`[0:v]split=${boxes.length + 1}[base]${boxes.map((_, i) => `[s${i}]`).join("")}`];
-  boxes.forEach((b, i) => parts.push(`[s${i}]crop=${b.w}:${b.h}:${b.x}:${b.y},boxblur=${b.r}:1[b${i}]`));
+  boxes.forEach((b, i) => parts.push(`[s${i}]crop=${b.w}:${b.h}:${b.x}:${b.y},boxblur=${b.r}:1:${b.cr}:1[b${i}]`));
   boxes.forEach((b, i) => {
     const input = i === 0 ? "[base]" : `[v${i - 1}]`;
     const output = i === boxes.length - 1 ? "[out]" : `[v${i}]`;

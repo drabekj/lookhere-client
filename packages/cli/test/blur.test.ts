@@ -18,7 +18,7 @@ function blur(rect: Annotation["rect"], fromMs = 1000, toMs = 2000): Annotation 
 describe("blurFilter", () => {
   it("one rect: split, crop, boxblur, overlay with enable", () => {
     expect(blurFilter([blur({ x: 10, y: 20, w: 100, h: 60 })], FRAME)).toBe(
-      "[0:v]split=2[base][s0];[s0]crop=100:60:10:20,boxblur=15:1[b0];" +
+      "[0:v]split=2[base][s0];[s0]crop=100:60:10:20,boxblur=15:1:14:1[b0];" +
         "[base][b0]overlay=10:20:enable='between(t,1.000,2.000)'[out]",
     );
   });
@@ -31,7 +31,7 @@ describe("blurFilter", () => {
   it("clamps a rect past the edge and rounds to even", () => {
     // x 301..351 -> 300..320; y -11..29 -> 0..30 (odd end rounded out).
     const f = blurFilter([blur({ x: 301, y: -11, w: 50, h: 40 })], FRAME);
-    expect(f).toContain("crop=20:30:300:0,boxblur=5:1");
+    expect(f).toContain("crop=20:30:300:0,boxblur=5:1:4:1");
     expect(f).toContain("overlay=300:0:");
   });
 
@@ -41,15 +41,15 @@ describe("blurFilter", () => {
   });
 
   it("a 4x4 rect gets radius 1; a big rect radius 20", () => {
-    expect(blurFilter([blur({ x: 10, y: 10, w: 4, h: 4 })], FRAME)).toContain("boxblur=1:1");
-    expect(blurFilter([blur({ x: 0, y: 0, w: 300, h: 200 })], FRAME)).toContain("boxblur=20:1");
+    expect(blurFilter([blur({ x: 10, y: 10, w: 4, h: 4 })], FRAME)).toContain("boxblur=1:1:0:1");
+    expect(blurFilter([blur({ x: 0, y: 0, w: 300, h: 200 })], FRAME)).toContain("boxblur=20:1:20:1");
   });
 
   it("two rects are chained", () => {
     const f = blurFilter([blur({ x: 0, y: 0, w: 40, h: 40 }), blur({ x: 100, y: 100, w: 40, h: 40 }, 0, 500)], FRAME);
     expect(f).toBe(
       "[0:v]split=3[base][s0][s1];" +
-        "[s0]crop=40:40:0:0,boxblur=10:1[b0];[s1]crop=40:40:100:100,boxblur=10:1[b1];" +
+        "[s0]crop=40:40:0:0,boxblur=10:1:9:1[b0];[s1]crop=40:40:100:100,boxblur=10:1:9:1[b1];" +
         "[base][b0]overlay=0:0:enable='between(t,1.000,2.000)'[v0];" +
         "[v0][b1]overlay=100:100:enable='between(t,0.000,0.500)'[out]",
     );
