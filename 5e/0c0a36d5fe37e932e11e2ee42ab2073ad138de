@@ -1,0 +1,25 @@
+packages/cli/package.json
+  s_8a105b6133a611::t_ec07cf385cdac3 3
+packages/format/package.json
+  s_8a105b6133a611::t_fd56c052a08285 14-17
+packages/format/src/ua.ts
+  s_8a105b6133a611::t_70f77fad61819a 1-56
+packages/format/test/ua.test.ts
+  s_8a105b6133a611::t_4edabdf5e84508 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e0c0a36d5fe37e932e11e2ee42ab2073ad138de",
+  "prompts": {},
+  "sessions": {
+    "s_8a105b6133a611": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "44369c79-4bfc-4882-8695-f241fea334e6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
