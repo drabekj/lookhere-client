@@ -173,7 +173,39 @@ export type MarkdownContext = {
   folder: string;
   /** Link to the CI run (its artifacts). */
   runUrl?: string;
+  /** Set when a plan limit stopped the uploads of this run. */
+  uploadSkipped?: UploadSkipped;
 };
+
+export type UploadSkipped = { message: string; upgradeUrl?: string };
+
+/**
+ * Uploads the recordings one at a time. The first `plan_limit` error stops all later uploads
+ * (one log line, not one per test). Other errors go on the entry, and the next uploads still run.
+ * Never throws: a plan limit must not fail the CI job.
+ */
+export async function uploadEntries(
+  jobs: { entry: ReportEntry; path: string }[],
+  upload: (path: string) => Promise<{ share_url?: string | null }>,
+  log: (line: string) => void,
+): Promise<UploadSkipped | undefined> {
+  for (const j of jobs) {
+    try {
+      const done = await upload(j.path);
+      if (done.share_url) j.entry.shareUrl = done.share_url;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const e = err as { apiCode?: unknown; upgradeUrl?: unknown };
+      if (e?.apiCode === "plan_limit") {
+        log(`[lookhere] Upload skipped: free plan limit reached. Recordings are in the job artifacts. ${message}`);
+        return { message, ...(typeof e.upgradeUrl === "string" && { upgradeUrl: e.upgradeUrl }) };
+      }
+      j.entry.uploadError = message;
+      log(`[lookhere] Upload failed for ${j.entry.title}: ${message}`);
+    }
+  }
+  return undefined;
+}
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 const code = (s: string) => `\`${s.replace(/`/g, "'")}\``;
@@ -220,6 +252,12 @@ export function reportMarkdown(entries: ReportEntry[], ctx: MarkdownContext): st
       entries.some((e) => !e.shareUrl) ? `Files are in ${where}. Download, then double-click to open (works offline).` : ""
     }`.trim(),
     "",
+    ...(ctx.uploadSkipped
+      ? [
+          `Upload skipped: free plan limit reached. Recordings are in the job artifacts.${ctx.uploadSkipped.upgradeUrl ? ` [Upgrade](${ctx.uploadSkipped.upgradeUrl})` : ""}`,
+          "",
+        ]
+      : []),
     "<details><summary>🤖 Fix it with a coding agent</summary>",
     "",
     "Paste this into Claude Code, Codex, Cursor or any agent with a shell:",

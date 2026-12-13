@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { envVar } from "@lookhere/format";
 import type { Command } from "commander";
-import { cloudFetch, readCloud, removeCloud, writeCloud, type CloudConfig } from "../cloud.js";
+import { appUrlOf, cloudFetch, readCloud, removeCloud, writeCloud, type CloudConfig } from "../cloud.js";
 import { CliError, EXIT, print } from "../errors.js";
 import { loadSource } from "../source.js";
 import { payloadOf } from "./export.js";
 
-/** `lookhere login`, `logout`, `upload`: the LookHere cloud. */
+/** `lookhere login`, `logout`, `upload`, `billing`, `upgrade`: the LookHere cloud. */
 
 /** Files above this size go up in parts (the Worker takes at most 100 MB per request). */
 export const SINGLE_MAX = 90 * 1024 * 1024;
@@ -136,6 +136,46 @@ async function putFile(config: CloudConfig, url: string, f: UploadFile): Promise
   });
 }
 
+/** The `GET /v1/billing` answer (the parts that the text form shows). */
+type Billing = {
+  plan: string;
+  seats: number;
+  status: string | null;
+  period_end: string | null;
+  cancel_at_period_end: boolean;
+  usage: { uploads_this_month: number; storage_bytes: number; members: number };
+  limits: { uploads_per_month: number | null; max_storage_bytes: number | null; members: number };
+  upgrade_url: string;
+};
+
+/** `5.0 MB`, `2.0 GB`. */
+export function formatBytes(n: number): string {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let v = n;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return i === 0 ? `${v} B` : `${v.toFixed(1)} ${units[i]}`;
+}
+
+function billingText(b: Billing, appUrl: string): string {
+  const of = (used: string, max: string | null) => (max === null ? used : `${used} of ${max}`);
+  const lines = [
+    `Plan: ${b.plan}${b.plan === "pro" ? `, ${b.seats} seat${b.seats === 1 ? "" : "s"}` : ""}${b.status ? ` (${b.status})` : ""}`,
+    `Uploads: ${b.usage.uploads_this_month}${b.limits.uploads_per_month === null ? "" : `/${b.limits.uploads_per_month}`} this month`,
+    `Storage: ${of(formatBytes(b.usage.storage_bytes), b.limits.max_storage_bytes === null ? null : formatBytes(b.limits.max_storage_bytes))}`,
+    `Members: ${b.usage.members}/${b.limits.members}`,
+  ];
+  if (b.period_end) lines.push(`${b.cancel_at_period_end ? "Ends" : "Renews"}: ${b.period_end.slice(0, 10)}`);
+  lines.push(b.plan === "pro" ? `Change seats or cancel: ${appUrl}/billing` : `Upgrade: run lookhere upgrade, or open ${b.upgrade_url}`);
+  return lines.join("\n");
+}
+
+/** API codes where `lookhere upgrade` gives the billing page link instead of a checkout link. */
+const UPGRADE_FALLBACK = new Set(["missing_scope", "forbidden", "billing_unavailable"]);
+
 export function cloudCommands(program: Command, home: () => string): void {
   program
     .command("login")
@@ -173,5 +213,51 @@ export function cloudCommands(program: Command, home: () => string): void {
       const done = await uploadRecording(srcArg, { share, folder: o.folder, title: o.title, home: home() });
       print(o.json, done, done.share_url ?? done.id);
     });
-}
 
+  program
+    .command("billing")
+    .description("Show the plan of your org: uploads this month, storage, members")
+    .option("--json", "Print JSON (the API answer)")
+    .action(async (o: { json?: boolean }) => {
+      const config = readCloud(home());
+      needKey(config);
+      const appUrl = appUrlOf(config);
+      let b: Billing;
+      try {
+        b = (await (await cloudFetch(`${config.apiUrl}/v1/billing`, config)).json()) as Billing;
+      } catch (err) {
+        if (err instanceof CliError && err.apiCode === "missing_scope") {
+          throw new CliError(EXIT.usage, `This key cannot read billing. Make a new key with billing scopes in the web app, or open ${appUrl}/billing.`);
+        }
+        throw err;
+      }
+      print(o.json, b, billingText(b, appUrl));
+    });
+
+  program
+    .command("upgrade")
+    .description("Make a checkout link for the Pro plan and print it. Give the link to a human to pay")
+    .option("--yearly", "Pay per year (default: per month)")
+    .option("--seats <n>", "Seats (default: the member count)")
+    .option("--json", "Print JSON")
+    .action(async (o: { yearly?: boolean; seats?: string; json?: boolean }) => {
+      const seats = o.seats === undefined ? undefined : Number(o.seats);
+      if (seats !== undefined && !(Number.isInteger(seats) && seats >= 1)) throw new CliError(EXIT.usage, `--seats takes a whole number of 1 or more, not "${o.seats}".`);
+      const config = readCloud(home());
+      needKey(config);
+      let url: string;
+      try {
+        const res = await cloudFetch(`${config.apiUrl}/v1/billing/checkout`, config, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...(o.yearly && { interval: "year" }), ...(seats !== undefined && { seats }) }),
+        });
+        url = ((await res.json()) as { url: string }).url;
+      } catch (err) {
+        // This key or user cannot start a checkout here: give the billing page, where an owner can pay.
+        if (!(err instanceof CliError && err.apiCode && UPGRADE_FALLBACK.has(err.apiCode))) throw err;
+        url = `${appUrlOf(config)}/billing?upgrade=pro`;
+      }
+      print(o.json, { url }, `Open this link to pay: ${url}`);
+    });
+}

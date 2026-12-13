@@ -3,11 +3,26 @@ import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { readCloud, trusted } from "../src/cloud.js";
+import { appUrlOf, cloudFetch, endSentence, readCloud, trusted } from "../src/cloud.js";
+import { CliError } from "../src/errors.js";
 import { lookhere } from "./helpers.js";
 
 /** A fake LookHere API with the upload contract of the cloud API (create, PUT, finalize, share JSON). */
 const KEY = `lh_live_${"k".repeat(32)}`;
+/** An old key: recordings scopes only, no billing scopes. */
+const OLD_KEY = `lh_live_${"o".repeat(32)}`;
+const BILLING = {
+  plan: "free",
+  seats: 1,
+  interval: null,
+  status: null,
+  period_end: null,
+  cancel_at_period_end: false,
+  usage: { uploads_this_month: 3, storage_bytes: 5 * 1024 * 1024, members: 1 },
+  limits: { uploads_per_month: 25, retention_days: 30, ci_retention_days: 30, max_recording_bytes: 500 * 1024 * 1024, max_storage_bytes: 2048 * 1024 * 1024, members: 1 },
+  upgrade_url: "https://app.test/app/billing?upgrade=pro",
+};
+const checkouts: unknown[] = [];
 const SAMPLE = new URL("./sample/", import.meta.url).pathname;
 let server: Server;
 let api = "";
@@ -33,8 +48,31 @@ beforeAll(async () => {
       const rec = JSON.parse(files.get("recording.json")!.toString());
       return json(200, { recording: rec, media: { video_url: `${api}/r/abc/video.mp4` } });
     }
+    if (req.headers.authorization === `Bearer ${OLD_KEY}` && url.startsWith("/v1/billing")) {
+      return json(403, { code: "missing_scope", message: "This key needs the scope billing:read" });
+    }
+    if (url === "/v1/limit") {
+      return json(402, {
+        code: "plan_limit",
+        message: "The free plan has 25 uploads per month. This org used 25",
+        limit: "uploads_per_month",
+        used: 25,
+        max: 25,
+        plan: "free",
+        upgrade_url: "https://app.test/app/billing?upgrade=pro",
+        agent_hint: "Show upgrade_url to your human.",
+      });
+    }
+    if (url === "/v1/limit-dot") {
+      return json(402, { code: "plan_limit", message: "The free plan has 2 GB of storage. This org used 2 GB.", upgrade_url: "https://app.test/app/billing?upgrade=pro" });
+    }
     if (req.headers.authorization !== `Bearer ${KEY}`) return json(401, { code: "unauthorized", message: "bad key" });
     if (url === "/v1/keys/current") return json(200, { id: "key_1", name: "test key", org: { id: "org_1", name: "Acme" } });
+    if (url === "/v1/billing") return json(200, BILLING);
+    if (url === "/v1/billing/checkout" && req.method === "POST") {
+      checkouts.push(JSON.parse(body.toString() || "{}"));
+      return json(200, { url: "https://pay.test/checkout/1" });
+    }
     if (url === "/v1/recordings" && req.method === "POST") {
       const b = JSON.parse(body.toString()) as { files: { name: string }[] };
       return json(201, { id: "lh_1", upload: { files: b.files.map((f) => ({ name: f.name, url: `${api}/v1/recordings/lh_1/files/${f.name}` })) } });
@@ -114,5 +152,72 @@ describe("lookhere login / upload / read <share url>", () => {
     const f = await lookhere(home, ["read", "frames", `${api}/r/abc`, "--overview", "--json"]);
     expect(f.exitCode).toBe(0);
     expect(JSON.parse(String(f.stdout))[0].times).toHaveLength(9);
+  });
+});
+
+describe("plan limit and billing", () => {
+  const home = mkdtempSync(join(tmpdir(), "lh-billing-"));
+  const env = (key = KEY) => ({ extraEnv: { LOOKHERE_API_URL: api, LOOKHERE_API_KEY: key } });
+
+  it("cloudFetch plan_limit message has upgrade url", async () => {
+    const err = await cloudFetch(`${api}/v1/limit`, { apiUrl: api, apiKey: KEY }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CliError);
+    const e = err as CliError;
+    expect(e.exitCode).toBe(1);
+    expect(e.apiCode).toBe("plan_limit");
+    expect(e.upgradeUrl).toBe("https://app.test/app/billing?upgrade=pro");
+    expect(e.message).toContain("The free plan has 25 uploads per month");
+    expect(e.message).toContain("Upgrade: https://app.test/app/billing?upgrade=pro");
+    expect(e.message).toContain("Show upgrade_url to your human.");
+  });
+
+  it("cloudFetch adds no second dot after an API message that ends with . ! or ?", async () => {
+    const err = (await cloudFetch(`${api}/v1/limit-dot`, { apiUrl: api, apiKey: KEY }).catch((e: unknown) => e)) as CliError;
+    expect(err.message).toContain("This org used 2 GB. Upgrade:");
+    expect(err.message).not.toContain("..");
+    expect(endSentence("Done")).toBe("Done.");
+    expect(endSentence("Done.")).toBe("Done.");
+    expect(endSentence("Done!")).toBe("Done!");
+    expect(endSentence("Done? ")).toBe("Done?");
+  });
+
+  it("app URL comes from the API URL", () => {
+    expect(appUrlOf({ apiUrl: "https://api.lookhere.dev" })).toBe("https://api.lookhere.dev/app");
+  });
+
+  it("billing --json prints the API JSON; text shows plan, uploads and storage", async () => {
+    const j = await lookhere(home, ["billing", "--json"], env());
+    expect(j.exitCode).toBe(0);
+    expect(JSON.parse(String(j.stdout))).toEqual(BILLING);
+    const t = await lookhere(home, ["billing"], env());
+    expect(t.stdout).toContain("Plan: free");
+    expect(t.stdout).toContain("Uploads: 3/25 this month");
+    expect(t.stdout).toContain("Storage: 5.0 MB of 2.0 GB");
+    expect(t.stdout).toContain("lookhere upgrade");
+  });
+
+  it("billing with an old key (no billing scope): a short hint, usage exit code", async () => {
+    const r = await lookhere(home, ["billing"], env(OLD_KEY));
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr).toContain("This key cannot read billing.");
+    expect(r.stderr).toContain(`${api}/app/billing`);
+  });
+
+  it("upgrade --json prints url; --yearly --seats send the interval and seats", async () => {
+    const j = await lookhere(home, ["upgrade", "--json"], env());
+    expect(j.exitCode).toBe(0);
+    expect(JSON.parse(String(j.stdout))).toEqual({ url: "https://pay.test/checkout/1" });
+    const t = await lookhere(home, ["upgrade", "--yearly", "--seats", "3"], env());
+    expect(String(t.stdout).trim()).toBe("Open this link to pay: https://pay.test/checkout/1");
+    expect(checkouts.at(-1)).toEqual({ interval: "year", seats: 3 });
+    expect((await lookhere(home, ["upgrade", "--seats", "x"], env())).exitCode).toBe(1);
+  });
+
+  it("upgrade with an old key: prints the billing page link, exit 0", async () => {
+    const r = await lookhere(home, ["upgrade", "--json"], env(OLD_KEY));
+    expect(r.exitCode).toBe(0);
+    expect(JSON.parse(String(r.stdout)).url).toBe(`${api}/app/billing?upgrade=pro`);
+    const t = await lookhere(home, ["upgrade"], env(OLD_KEY));
+    expect(t.stdout).toContain(`Open this link to pay: ${api}/app/billing?upgrade=pro`);
   });
 });

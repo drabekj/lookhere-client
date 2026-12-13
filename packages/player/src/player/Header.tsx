@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { CircleX, CloudAlert, Keyboard, Moon, Sun, TriangleAlert } from "lucide-react";
 import type { Manifest } from "@lookhere/format/browser";
 import { AuthorChip, authorInfo } from "@/ui/author-chip";
@@ -52,6 +52,16 @@ function Wordmark() {
   );
 }
 
+const META =
+  "text-muted-foreground flex min-w-0 shrink-[2] items-center gap-x-4 gap-y-1 text-xs leading-4 whitespace-nowrap max-[899px]:order-last max-[899px]:basis-full max-[899px]:flex-wrap";
+const META_HOSTED =
+  "text-muted-foreground flex min-w-0 shrink-[2] flex-wrap items-center gap-x-4 gap-y-1 overflow-hidden text-xs leading-4 whitespace-nowrap min-[900px]:h-4 max-[899px]:order-last max-[899px]:basis-full";
+
+/** A host page fills the header slots and sets the class `lh-hosted` on `<html>` before the player renders. */
+function isHosted(): boolean {
+  return typeof document !== "undefined" && document.documentElement.classList.contains("lh-hosted");
+}
+
 export const Header = memo(function Header({
   manifest,
   durationMs,
@@ -64,11 +74,36 @@ export const Header = memo(function Header({
   const { author, links, env } = manifest;
   const host = hostOf(env.url);
   const themeLabel = dark ? "Switch to light theme" : "Switch to dark theme";
+  const [hosted] = useState(isHosted);
+  const problems = (
+    <>
+      {errorCount > 0 && (
+        <span className="text-destructive inline-flex shrink-0 items-center gap-1 tabular-nums">
+          <CircleX className="size-3.5" aria-hidden="true" />
+          {errorCount === 1 ? "1 error" : `${errorCount} errors`}
+        </span>
+      )}
+      {failedRequests > 0 && (
+        <span className="text-destructive inline-flex shrink-0 items-center gap-1 tabular-nums">
+          <CloudAlert className="size-3.5" aria-hidden="true" />
+          {failedRequests === 1 ? "1 failed request" : `${failedRequests} failed requests`}
+        </span>
+      )}
+      {manifest.incomplete && (
+        <span className="text-destructive inline-flex shrink-0 items-center gap-1">
+          <TriangleAlert className="size-3.5" aria-hidden="true" />
+          Recording stopped early
+        </span>
+      )}
+    </>
+  );
   return (
     <header className="bg-background flex h-14 shrink-0 items-center gap-4 border-b px-4 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:gap-y-1 max-[899px]:py-2">
       {/* Under 900px: wordmark, title and buttons on row 1, the meta on its own row below (`contents` + order).
           Under 600px the title gets its own row (2 lines max), so the buttons do not crush it. */}
       <div className="flex min-w-0 flex-1 items-center gap-4 max-[899px]:contents">
+        {/* Empty. A host page can fill these (React never renders children into them). `empty:hidden`: no space when empty. */}
+        <div data-lh-slot="start" className="empty:hidden flex items-center gap-2" />
         <Wordmark />
         <span aria-hidden="true" className="bg-border h-4 w-px shrink-0 max-[599px]:hidden" />
         <h1
@@ -77,7 +112,11 @@ export const Header = memo(function Header({
         >
           {manifest.title}
         </h1>
-        <div className="text-muted-foreground flex min-w-0 shrink-[2] items-center gap-x-4 gap-y-1 text-xs leading-4 whitespace-nowrap max-[899px]:order-last max-[899px]:basis-full max-[899px]:flex-wrap">
+        {/* Default (the file export): the meta as it always was, problems last.
+            On a host page (`lh-hosted`) from 900px: one 16px line. An item that does not fit wraps to a hidden second
+            line, so it goes away as a whole (never cut, never under the host buttons). The problems come first, so they stay longest. */}
+        <div className={hosted ? META_HOSTED : META}>
+          {hosted && problems}
           <AuthorChip author={authorInfo(author.name, author)} size="sm" showName label="Recorded by" className="shrink-0" />
           {links.jira.map((link) => (
             <Badge key={link} variant="outline" className="shrink-0 font-mono" asChild>
@@ -86,32 +125,19 @@ export const Header = memo(function Header({
               </a>
             </Badge>
           ))}
-          <span className="shrink-0 font-mono tabular-nums">{formatDuration(durationMs)}</span>
+          {/* Narrow no-break space: in the mono font a normal space is as wide as a digit ("32  s"). */}
+          <span data-testid="header-duration" className="shrink-0 font-mono tabular-nums">
+            {formatDuration(durationMs).replaceAll(" ", "\u202f")}
+          </span>
           <span className="min-w-0 truncate font-mono" title={env.url}>
             {host}
           </span>
-          {errorCount > 0 && (
-            <span className="text-destructive inline-flex shrink-0 items-center gap-1 tabular-nums">
-              <CircleX className="size-3.5" aria-hidden="true" />
-              {errorCount === 1 ? "1 error" : `${errorCount} errors`}
-            </span>
-          )}
-          {failedRequests > 0 && (
-            <span className="text-destructive inline-flex shrink-0 items-center gap-1 tabular-nums">
-              <CloudAlert className="size-3.5" aria-hidden="true" />
-              {failedRequests === 1 ? "1 failed request" : `${failedRequests} failed requests`}
-            </span>
-          )}
-          {manifest.incomplete && (
-            <span className="text-destructive inline-flex shrink-0 items-center gap-1">
-              <TriangleAlert className="size-3.5" aria-hidden="true" />
-              Recording stopped early
-            </span>
-          )}
+          {!hosted && problems}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {copyForAgent}
+        <div data-lh-slot="end" className="empty:hidden flex items-center gap-2" />
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Keyboard shortcuts">

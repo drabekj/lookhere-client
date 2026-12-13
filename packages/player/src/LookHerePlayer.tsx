@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/ui/tooltip";
 import { Header } from "./player/Header";
 import { Video, useVideoView } from "./player/Video";
-import { isFirstParty } from "./panels/network";
+import { countFailedRequests, isFirstPartyFailure } from "./panels/network";
 import { Timeline } from "./player/Timeline";
 import { StoryRail, type EvidenceTab } from "./player/StoryRail";
 import { actionCaptions } from "./player/actionCaptions";
@@ -70,6 +70,8 @@ export type LookHerePlayerProps = {
   onTabChange?: (n: number) => void;
   /** Recording file name or id for the CLI snippets in the Agent tab. Default: see recordingSource. */
   source?: string;
+  /** Gives the source when `source` is missing (e.g. a URL the host makes on demand). Called on the first copy, then kept. If it fails, the snippets use the recording id. */
+  resolveSource?: () => Promise<string>;
   /** Initial theme. Default: follow the system. */
   theme?: ThemeChoice;
   /**
@@ -91,7 +93,7 @@ export function dataDurationMs(ex: Recording): number {
   return ex.manifest.durationMs >= max ? ex.manifest.durationMs : max + DATA_TAIL_MS;
 }
 
-export function LookHerePlayer({ recording, media, panel, copyForAgent, onTabChange, source, theme, link }: LookHerePlayerProps) {
+export function LookHerePlayer({ recording, media, panel, copyForAgent, onTabChange, source, resolveSource, theme, link }: LookHerePlayerProps) {
   const { manifest, marks, annotations, events } = recording;
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -164,11 +166,12 @@ export function LookHerePlayer({ recording, media, panel, copyForAgent, onTabCha
   const authorOf = useCallback((author: string) => authorInfo(author, manifest.author), [manifest.author]);
   // Timeline ticks match the Network badge: third-party request failures are noise.
   const errors = useMemo(
-    () => errorEvents(events).filter((e) => e.type !== "network" || isFirstParty(e.url, manifest.env.url)),
+    () => errorEvents(events).filter((e) => e.type !== "network" || isFirstPartyFailure(e, manifest.env.url)),
     [events, manifest.env.url],
   );
   const errorCount = useMemo(() => errors.filter((e) => e.type !== "network").length, [errors]);
-  const failedRequests = errors.length - errorCount;
+  // The whole recording. The Network badge uses the same rule, on the rows of its scope.
+  const failedRequests = useMemo(() => countFailedRequests(events, manifest.env.url), [events, manifest.env.url]);
   const markTimes = useMemo(() => marks.map((m) => m.atMs), [marks]);
   const activeId = activeMarkId(marks, t);
   // Action captions on the video, and the rail summary card.
@@ -280,6 +283,7 @@ export function LookHerePlayer({ recording, media, panel, copyForAgent, onTabCha
         tab={tab}
         onTabChange={setTab}
         source={source}
+        resolveSource={resolveSource}
         scope={scope}
         scoped={scoped}
         onScopedChange={setScoped}
@@ -290,7 +294,7 @@ export function LookHerePlayer({ recording, media, panel, copyForAgent, onTabCha
         pick={pick}
       />
     );
-  }, [panel, panelT, playing, duration, seek, recording, tab, setTab, source, scope, scoped, collapsed, setDockCollapsed, dock.side, dock.canSide, dock.setSide, pick]);
+  }, [panel, panelT, playing, duration, seek, recording, tab, setTab, source, resolveSource, scope, scoped, collapsed, setDockCollapsed, dock.side, dock.canSide, dock.setSide, pick]);
   const { width, height } = manifest.env.viewport;
   const videoView = useVideoView();
 

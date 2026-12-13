@@ -12,7 +12,7 @@ import { ActionsPanel, type ActionItem } from "./ActionsPanel";
 import { AgentPanel } from "./AgentPanel";
 import { ConsolePanel, type ConsoleItem, type ConsoleState } from "./ConsolePanel";
 import { InfoPanel } from "./InfoPanel";
-import { isBad, isFirstParty, type NetworkItem } from "./network";
+import { countFailedRequests, isFirstParty, type NetworkItem } from "./network";
 import { NetworkPanel, type NetworkState } from "./NetworkPanel";
 import { EmptyAction, EmptyLine } from "./VirtualList";
 
@@ -35,6 +35,8 @@ export type PanelsProps = {
   onTabChange?(n: number): void;
   /** File name or id for the Agent tab CLI snippets. Default: see recordingSource. */
   source?: string;
+  /** Gives the source when `source` is missing (see LookHerePlayerProps). */
+  resolveSource?: () => Promise<string>;
   /**
    * The active step window. With "This step" on, Actions, Console and Network show only rows with
    * `fromMs <= t < toMs` (`toMs` may be Infinity). `label` names it in the empty line ("step 2").
@@ -220,6 +222,7 @@ export function Panels({
   tab,
   onTabChange,
   source,
+  resolveSource,
   scope,
   scoped: scopedProp,
   onScopedChange,
@@ -254,11 +257,8 @@ export function Panels({
     [errors, fromMs, toMs],
   );
   const pageUrl = recording.manifest.env.url;
-  // Third-party failures (trackers, widgets) are noise: the badge counts first-party errors only.
-  const networkErrors = useMemo(
-    () => lists.network.filter((e) => isBad(e) && isFirstParty(e.url, pageUrl)).length,
-    [lists, pageUrl],
-  );
+  // Same rule as the header count (countFailedRequests), on the rows in scope ("This step" or "All").
+  const networkErrors = useMemo(() => countFailedRequests(lists.network, pageUrl), [lists, pageUrl]);
   const [consoleState, setConsoleState] = useState<ConsoleState>({ filter: "all", query: "" });
   const [networkState, setNetworkState] = useState<NetworkState>({ filter: "all", query: "", hideThirdParty: true });
   const shownNetwork = useMemo(
@@ -269,7 +269,9 @@ export function Panels({
     () => ({ actions: lists.actions.length, console: lists.console.length, network: shownNetwork }),
     [lists, shownNetwork],
   );
-  const src = useMemo(() => recordingSource(recording, source), [recording, source]);
+  // A source still to resolve: the recording id until then, and when it fails.
+  const resolving = source === undefined ? resolveSource : undefined;
+  const src = useMemo(() => (resolving ? recording.manifest.id : recordingSource(recording, source)), [recording, source, resolving]);
 
   const setCollapsed = useCallback(
     (c: boolean) => {
@@ -352,7 +354,7 @@ export function Panels({
         <InfoPanel recording={recording} />
       </TabsContent>
       <TabsContent forceMount value="agent" hidden={shut("agent")} className={content}>
-        <AgentPanel recording={recording} source={src} />
+        <AgentPanel recording={recording} source={src} resolveSource={resolving} />
       </TabsContent>
     </Tabs>
   );

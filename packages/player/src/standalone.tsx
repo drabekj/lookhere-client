@@ -7,6 +7,7 @@ import { FORMAT_VERSION, Recording, isCompatible } from "@lookhere/format/browse
 import { LookHerePlayer, type RecordingMedia } from "./LookHerePlayer";
 import { CopyMenu } from "./player/CopyMenu";
 import { parseDeepLink, type DeepLink } from "./player/deepLink";
+import { createSource } from "./lib/source";
 
 /**
  * The slot payload (see HtmlPayload in packages/cli/src/html.ts). Empty video = no video.
@@ -14,6 +15,10 @@ import { parseDeepLink, type DeepLink } from "./player/deepLink";
  */
 type Payload = {
   recording: unknown;
+  /** The URL the agent copies read (CLI snippets). Wins over the page URL or file name. */
+  source?: string;
+  /** No `source`: POST here (same-origin cookies) on each copy to get `{ url }` (the link can change between copies). */
+  sourceCreateUrl?: string;
   media?: {
     video?: string;
     audio?: string;
@@ -102,6 +107,11 @@ async function main(): Promise<void> {
     captions: m.captionsUrl ?? (m.captions ? URL.createObjectURL(new Blob([m.captions], { type: "text/vtt" })) : undefined),
     blurred: m.blurred,
   };
+  const given = typeof payload.source === "string" && payload.source ? payload.source : undefined;
+  const createUrl = typeof payload.sourceCreateUrl === "string" && payload.sourceCreateUrl ? payload.sourceCreateUrl : undefined;
+  // One call per copy, never kept: the host page can revoke the link between two copies.
+  const resolveSource = !given && createUrl ? () => createSource(createUrl) : undefined;
+  const source = given ?? (resolveSource ? undefined : fileName());
   root.render(
     <StrictMode>
       <div className="flex h-full flex-col">
@@ -111,8 +121,9 @@ async function main(): Promise<void> {
               <LookHerePlayer
                 recording={recording}
                 media={media}
-                source={fileName()}
-                copyForAgent={<CopyMenu recording={recording} />}
+                source={source}
+                resolveSource={resolveSource}
+                copyForAgent={<CopyMenu recording={recording} source={given} resolveSource={resolveSource} />}
                 link={link}
               />
             )}

@@ -6,6 +6,10 @@ export class CliError extends Error {
   constructor(
     readonly exitCode: number,
     message: string,
+    /** The API error code (`plan_limit`, `missing_scope`, ...), when the error came from the API. */
+    readonly apiCode?: string,
+    /** The upgrade link of a `plan_limit` error. */
+    readonly upgradeUrl?: string,
   ) {
     super(message);
   }

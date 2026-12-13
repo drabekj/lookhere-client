@@ -14,7 +14,16 @@ import type { FullConfig, FullResult, Reporter, TestCase, TestResult } from "@pl
 import { lookhereHome } from "@lookhere/format";
 import { exportRecording } from "../commands/export.js";
 import { uploadRecording } from "../commands/cloud.js";
-import { ATTACHMENT, failureOf, marksFromSteps, recordingFileName, reportMarkdown, type ReportEntry } from "./core.js";
+import {
+  ATTACHMENT,
+  failureOf,
+  marksFromSteps,
+  recordingFileName,
+  reportMarkdown,
+  uploadEntries,
+  type ReportEntry,
+  type UploadSkipped,
+} from "./core.js";
 import { inGitHubActions, runUrl, upsertPrComment, writeJobSummary } from "./github.js";
 
 export type LookHereReporterOptions = {
@@ -111,20 +120,17 @@ export default class LookHereReporter implements Reporter {
     const entries = last.map((j) => j.entry);
 
     const apiKey = process.env.LOOKHERE_API_KEY;
+    let uploadSkipped: UploadSkipped | undefined;
     if (entries.length > 0 && apiKey && this.o.upload !== "off") {
-      for (const j of last) {
-        try {
-          const done = await uploadRecording(j.path, { share: this.o.share ?? "org", home: lookhereHome(), folder: "CI", expiresInDays: this.o.expireDays ?? 90 });
-          if (done.share_url) j.entry.shareUrl = done.share_url;
-        } catch (err) {
-          j.entry.uploadError = err instanceof Error ? err.message : String(err);
-          console.error(`[lookhere] Upload failed for ${j.entry.title}: ${j.entry.uploadError}`);
-        }
-      }
+      uploadSkipped = await uploadEntries(
+        last,
+        (path) => uploadRecording(path, { share: this.o.share ?? "org", home: lookhereHome(), folder: "CI", expiresInDays: this.o.expireDays ?? 90 }),
+        (line) => console.error(line),
+      );
     }
 
     const folder = relative(process.cwd(), this.outDir) || "lookhere-report";
-    const markdown = reportMarkdown(entries, { folder, runUrl: runUrl() });
+    const markdown = reportMarkdown(entries, { folder, runUrl: runUrl(), ...(uploadSkipped && { uploadSkipped }) });
     if (entries.length > 0) {
       mkdirSync(this.outDir, { recursive: true });
       writeFileSync(join(this.outDir, "index.md"), markdown);

@@ -1,9 +1,22 @@
-import { bodyError, isFailedRequest, type RecordingEvent } from "@lookhere/format/browser";
+import { bodyError, isFailedRequest, isFirstParty, type RecordingEvent } from "@lookhere/format/browser";
 
 export type NetworkItem = Extract<RecordingEvent, { type: "network" }>;
 
 /** Failed, a 4xx/5xx status, or a 2xx whose body says error. */
 export const isBad = (e: NetworkItem): boolean => isFailedRequest(e);
+
+/**
+ * The one failed-request rule for the header, the Network badge and the library list (apps/api):
+ * a failed request (see isBad) to the recorded page's own site. Third-party failures are noise.
+ */
+export function isFirstPartyFailure(e: RecordingEvent, pageUrl: string): e is NetworkItem {
+  return isFailedRequest(e) && isFirstParty(e.url, pageUrl);
+}
+
+/** How many events are first-party failed requests (isFirstPartyFailure). */
+export function countFailedRequests(events: readonly RecordingEvent[], pageUrl: string): number {
+  return events.filter((e) => isFirstPartyFailure(e, pageUrl)).length;
+}
 
 /** The error message in a 2xx body (see `bodyError` in @lookhere/format), or undefined. */
 export const inBodyError = (e: NetworkItem): string | undefined => bodyError(e);
@@ -71,36 +84,5 @@ export function bodyNoteText(e: NetworkItem): string | undefined {
   }
 }
 
-/** Second-level labels under a 2-letter country code that are public suffixes (co.uk, com.au). */
-const SHARED_SLD = new Set(["co", "com", "net", "org", "gov", "edu", "ac"]);
-
-/**
- * The site of a host: its registrable domain ("app.acme.com" -> "acme.com", "shop.x.co.uk" -> "x.co.uk").
- * A rough rule without the public suffix list. IPs and one-label hosts stay as they are.
- */
-function siteOf(hostname: string): string {
-  if (/^[\d.]+$/.test(hostname) || hostname.includes(":")) return hostname;
-  const labels = hostname.split(".");
-  const n = labels.length >= 3 && labels.at(-1)!.length === 2 && SHARED_SLD.has(labels.at(-2)!) ? 3 : 2;
-  return labels.slice(-n).join(".");
-}
-
-function httpHost(url: string): string | undefined {
-  try {
-    const u = new URL(url);
-    return u.protocol === "http:" || u.protocol === "https:" ? u.hostname.toLowerCase() : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * True when `url` is on the same site as the recorded page `pageUrl` (same registrable domain).
- * When the page or the request is not http(s) (about:blank, data:, blob:), it counts as first-party.
- */
-export function isFirstParty(url: string, pageUrl: string): boolean {
-  const page = httpHost(pageUrl);
-  const host = httpHost(url);
-  if (!page || !host) return true;
-  return host === page || siteOf(host) === siteOf(page);
-}
+/** Same site as the recorded page (one rule for the player and the host). */
+export { isFirstParty } from "@lookhere/format/browser";

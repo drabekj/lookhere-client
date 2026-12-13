@@ -126,6 +126,40 @@ export function isFailedRequest(e: RecordingEvent): e is NetworkEvent {
   return e.type === "network" && isErrorEvent(e);
 }
 
+/** Second-level labels under a 2-letter country code that are public suffixes (co.uk, com.au). */
+const SHARED_SLD = new Set(["co", "com", "net", "org", "gov", "edu", "ac"]);
+
+/**
+ * The site of a host: its registrable domain ("app.acme.com" -> "acme.com", "shop.x.co.uk" -> "x.co.uk").
+ * A rough rule without the public suffix list. IPs and one-label hosts stay as they are.
+ */
+function siteOf(hostname: string): string {
+  if (/^[\d.]+$/.test(hostname) || hostname.includes(":")) return hostname;
+  const labels = hostname.split(".");
+  const n = labels.length >= 3 && labels.at(-1)!.length === 2 && SHARED_SLD.has(labels.at(-2)!) ? 3 : 2;
+  return labels.slice(-n).join(".");
+}
+
+function httpHost(url: string): string | undefined {
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.hostname.toLowerCase() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * True when `url` is on the same site as the recorded page `pageUrl` (same registrable domain).
+ * When the page or the request is not http(s) (about:blank, data:, blob:), it counts as first-party.
+ */
+export function isFirstParty(url: string, pageUrl: string): boolean {
+  const page = httpHost(pageUrl);
+  const host = httpHost(url);
+  if (!page || !host) return true;
+  return host === page || siteOf(host) === siteOf(page);
+}
+
 /** One line, at most `max` chars (then `…`). */
 export function quote(s: string, max = 200): string {
   const one = s.replace(/\s+/g, " ").trim();

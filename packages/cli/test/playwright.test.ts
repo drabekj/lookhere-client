@@ -10,6 +10,7 @@ import {
   marksFromSteps,
   recordingFileName,
   reportMarkdown,
+  uploadEntries,
   type ReportEntry,
   type StepLike,
 } from "../src/playwright/core.js";
@@ -118,6 +119,52 @@ describe("reportMarkdown", () => {
   });
   it("says green when nothing failed", () => {
     expect(reportMarkdown([], { folder: "x" })).toContain("all e2e tests pass now");
+  });
+});
+
+describe("uploadEntries", () => {
+  const limitErr = () =>
+    Object.assign(new Error("402 plan_limit: The free plan has 25 uploads per month. Upgrade: https://app.test/u"), {
+      apiCode: "plan_limit",
+      upgradeUrl: "https://app.test/u",
+    });
+
+  it("reporter: 3 failed tests, 402 on first upload -> 1 upload call, comment has the skip line, no throw", async () => {
+    const entries = [entry(), entry({ title: "b", fileName: "b.lookhere.html" }), entry({ title: "c", fileName: "c.lookhere.html" })];
+    const calls: string[] = [];
+    const logs: string[] = [];
+    const skipped = await uploadEntries(
+      entries.map((e) => ({ entry: e, path: e.fileName })),
+      async (path) => {
+        calls.push(path);
+        throw limitErr();
+      },
+      (line) => logs.push(line),
+    );
+    expect(calls).toHaveLength(1);
+    expect(logs).toHaveLength(1);
+    expect(skipped).toEqual({ message: limitErr().message, upgradeUrl: "https://app.test/u" });
+    expect(entries.every((e) => e.uploadError === undefined && e.shareUrl === undefined)).toBe(true);
+    const md = reportMarkdown(entries, { folder: "lookhere-report", uploadSkipped: skipped });
+    expect(md).toContain("Upload skipped: free plan limit reached. Recordings are in the job artifacts. [Upgrade](https://app.test/u)");
+    expect(md).toContain("Download, then double-click");
+  });
+
+  it("other upload errors: each test gets its error, the next uploads still run", async () => {
+    const entries = [entry(), entry({ title: "b", fileName: "b.lookhere.html" })];
+    let n = 0;
+    const skipped = await uploadEntries(
+      entries.map((e) => ({ entry: e, path: e.fileName })),
+      async () => {
+        if (n++ === 0) throw new Error("500 boom");
+        return { share_url: "https://lookhere.dev/r/b" };
+      },
+      () => {},
+    );
+    expect(skipped).toBeUndefined();
+    expect(entries[0]!.uploadError).toBe("500 boom");
+    expect(entries[1]!.shareUrl).toBe("https://lookhere.dev/r/b");
+    expect(reportMarkdown(entries, { folder: "r" })).not.toContain("Upload skipped");
   });
 });
 

@@ -53,7 +53,17 @@ export function trusted(url: string, config: CloudConfig, env: NodeJS.ProcessEnv
   return origin === new URL(config.apiUrl).origin || origin === new URL(share).origin;
 }
 
-export type ApiError = { code?: string; message?: string };
+export type ApiError = { code?: string; message?: string; upgrade_url?: string; agent_hint?: string };
+
+/** Adds "." at the end of an API message, but not when it already ends with ".", "!" or "?". */
+export function endSentence(s: string): string {
+  return /[.!?]$/.test(s.trimEnd()) ? s.trimEnd() : `${s.trimEnd()}.`;
+}
+
+/** The web app is served at `<apiUrl>/app`. */
+export function appUrlOf(config: CloudConfig): string {
+  return `${config.apiUrl}/app`;
+}
 
 /** `fetch` with the API key (only to a trusted origin). Non-2xx throws a CliError with the API message. */
 export async function cloudFetch(url: string, config: CloudConfig, init: RequestInit = {}): Promise<Response> {
@@ -72,9 +82,15 @@ export async function cloudFetch(url: string, config: CloudConfig, init: Request
     } catch {
       // not JSON
     }
+    if (body.code === "plan_limit") {
+      const parts = [`${res.status} plan_limit: ${endSentence(body.message ?? "Plan limit reached")}`];
+      if (body.upgrade_url) parts.push(`Upgrade: ${body.upgrade_url}.`);
+      if (body.agent_hint) parts.push(body.agent_hint);
+      throw new CliError(EXIT.usage, parts.join(" "), "plan_limit", body.upgrade_url);
+    }
     const code = res.status === 404 ? EXIT.notFound : EXIT.usage;
     const hint = res.status === 401 ? " Run lookhere login --api-key <key>." : "";
-    throw new CliError(code, `${res.status} ${body.code ?? res.statusText}: ${body.message ?? "request failed"}.${hint}`);
+    throw new CliError(code, `${res.status} ${body.code ?? res.statusText}: ${endSentence(body.message ?? "request failed")}${hint}`, body.code);
   }
   return res;
 }
