@@ -1,0 +1,60 @@
+packages/player/src/standalone.tsx
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 10,18-21,110-114,124-126
+packages/player/src/panels/network.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 87-88
+  s_66a8d3ebb9fe72::t_5a75233589cc29 1,8-20
+packages/cli/src/cloud.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 56-66,85-90,93
+packages/player/src/player/Header.tsx
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 1,55-64,77-99,105-106,115-119,128-131,135,140
+packages/format/src/agentText.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 129-162
+packages/cli/test/playwright.test.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 13,125-168
+  s_66a8d3ebb9fe72::t_aa86b0c662c211 169-170
+packages/cli/src/playwright/core.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 176-177,180-209,255-260
+packages/player/test/host-slots.test.tsx
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 1-258
+packages/cli/src/errors.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 9-12
+packages/player/src/lib/source.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 1-32
+packages/player/src/panels/AgentPanel.tsx
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 1-2,5,9-15,17,19-20,24-38,57,63,65,77,80
+packages/player/src/panels/Panels.tsx
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 38-39,225,260-261,272-274,357
+  s_66a8d3ebb9fe72::t_57d1245b61060b 15
+packages/cli/src/commands/cloud.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 6,11,139-178,217-263
+packages/cli/test/cloud.test.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 6-7,12-25,51-68,71-75,157-222
+  s_66a8d3ebb9fe72::t_bdc66e2ade974d 223
+packages/player/src/lib/copy.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 7-10,12-25,73-78,81-86,88-89,92
+packages/player/src/LookHerePlayer.tsx
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 73-74,96,169,173-174,286,297
+  s_66a8d3ebb9fe72::t_5d4ec0551b6ece 7
+packages/player/src/player/CopyMenu.tsx
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 2,5,15,29-41,43-49,54-55,62,68
+packages/cli/src/playwright/reporter.ts
+  s_66a8d3ebb9fe72::t_1d8e4b54853fad 17-26,123,125-129,133
+packages/player/test/header-fixes.test.tsx
+  s_66a8d3ebb9fe72::t_6f78ee50bf267d 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a141f041391656308e255a6b605409236a77a85d",
+  "prompts": {},
+  "sessions": {
+    "s_66a8d3ebb9fe72": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "319479ba-dcf3-404c-b03a-2413daf08ec4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
