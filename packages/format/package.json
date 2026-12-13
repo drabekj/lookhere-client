@@ -11,6 +11,10 @@
     "./browser": {
       "types": "./src/browser.ts",
       "default": "./src/browser.ts"
+    },
+    "./ua": {
+      "types": "./src/ua.ts",
+      "default": "./src/ua.ts"
     }
   },
   "scripts": {
