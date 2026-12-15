@@ -8,7 +8,7 @@ import { CliError, EXIT, print } from "../errors.js";
 import { loadSource } from "../source.js";
 import { payloadOf } from "./export.js";
 
-/** `lookhere login`, `logout`, `upload`, `billing`, `upgrade`: the LookHere cloud. */
+/** `lookhere login`, `logout`, `upload`, `unshare`, `delete`, `billing`, `upgrade`: the LookHere cloud. */
 
 /** Files above this size go up in parts (the Worker takes at most 100 MB per request). */
 export const SINGLE_MAX = 90 * 1024 * 1024;
@@ -26,6 +26,8 @@ export type UploadOptions = {
   home: string;
   /** Delete the uploaded copy after N days (CI uploads: 90). */
   expiresInDays?: number;
+  /** Upload even when the person's name or email is still in the text data. */
+  allowIdentity?: boolean;
 };
 
 /** Uploads a recording (folder, id or .lookhere.html) and finalizes it. Needs an API key. */
@@ -36,7 +38,7 @@ export async function uploadRecording(srcArg: string, o: UploadOptions): Promise
   const src = await loadSource(srcArg, { video: true });
   const tmp = mkdtempSync(join(tmpdir(), "lookhere-upload-"));
   try {
-    const { payload, files } = await payloadOf(src, srcArg, tmp);
+    const { payload, files } = await payloadOf(src, srcArg, tmp, { allowIdentity: o.allowIdentity, home: o.home, verb: "uploaded" });
     const list: UploadFile[] = [];
     const json = Buffer.from(JSON.stringify(payload.recording));
     list.push({ name: "recording.json", size: json.length, contentType: "application/json", data: json });
@@ -173,6 +175,47 @@ function billingText(b: Billing, appUrl: string): string {
   return lines.join("\n");
 }
 
+/** The share id of a share link (`https://lookhere.dev/r/<id>`, also `.md`/`.json`), or the arg itself. */
+export function shareIdOf(arg: string): string {
+  if (!/^https?:\/\//i.test(arg)) return arg.trim();
+  const m = /\/r\/([^/?#]+)/.exec(new URL(arg).pathname);
+  if (!m || m[1] === "me") throw new CliError(EXIT.usage, `${arg} is not a share link (https://lookhere.dev/r/<id>).`);
+  return decodeURIComponent(m[1]!).replace(/\.(md|json)$/, "");
+}
+
+type Listed = { items: { id: string; title?: string; shares?: { id: string }[] }[]; next_cursor: string | null };
+
+/** The uploaded recording with this active share link. Looks through the recordings of the key's org. */
+async function recordingOfShare(config: CloudConfig, shareId: string): Promise<{ id: string; title?: string }> {
+  let cursor: string | null = null;
+  do {
+    const q: string = `limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+    const page = (await (await cloudFetch(`${config.apiUrl}/v1/recordings?${q}`, config)).json()) as Listed;
+    const hit = page.items.find((r) => r.shares?.some((s) => s.id === shareId));
+    if (hit) return hit;
+    cursor = page.next_cursor;
+  } while (cursor);
+  throw new CliError(EXIT.notFound, `No uploaded recording in your org has the share link ${shareId} (revoked already, or another org).`);
+}
+
+/** Revokes one share link. The recording stays (other links and members still see it). */
+export async function unshare(arg: string, home: string): Promise<{ share_id: string; revoked: true }> {
+  const config = readCloud(home);
+  needKey(config);
+  const id = shareIdOf(arg);
+  await cloudFetch(`${config.apiUrl}/v1/shares/${encodeURIComponent(id)}`, config, { method: "DELETE" });
+  return { share_id: id, revoked: true };
+}
+
+/** Deletes an uploaded recording (a cloud id or one of its share links): hidden at once, all its share links revoked. */
+export async function deleteUpload(arg: string, home: string): Promise<{ id: string; deleted: true }> {
+  const config = readCloud(home);
+  needKey(config);
+  const id = /^https?:\/\//i.test(arg) ? (await recordingOfShare(config, shareIdOf(arg))).id : arg.trim();
+  await cloudFetch(`${config.apiUrl}/v1/recordings/${encodeURIComponent(id)}`, config, { method: "DELETE" });
+  return { id, deleted: true };
+}
+
 /** API codes where `lookhere upgrade` gives the billing page link instead of a checkout link. */
 const UPGRADE_FALLBACK = new Set(["missing_scope", "forbidden", "billing_unavailable"]);
 
@@ -187,8 +230,8 @@ export function cloudCommands(program: Command, home: () => string): void {
       const apiUrl = (o.apiUrl ?? readCloud(home()).apiUrl).replace(/\/+$/, "");
       const config = { apiUrl, apiKey: o.apiKey };
       const res = await cloudFetch(`${apiUrl}/v1/keys/current`, config);
-      const key = (await res.json()) as { id: string; name?: string; org?: { id: string; name: string }; scopes?: string[] };
-      writeCloud(home(), config);
+      const key = (await res.json()) as { id: string; name?: string; org?: { id: string; name: string }; scopes?: string[]; owner_email?: string | null };
+      writeCloud(home(), { ...config, ...(key.owner_email ? { email: key.owner_email } : {}) });
       print(o.json, { apiUrl, key }, `Logged in to ${apiUrl} as key "${key.name ?? key.id}"${key.org ? ` (org ${key.org.name})` : ""}.`);
     });
 
@@ -206,12 +249,31 @@ export function cloudCommands(program: Command, home: () => string): void {
     .option("--folder <name>", "Put it in this folder (made if missing)")
     .option("--share [visibility]", "Share link: public (anyone with the link) or org. Bare --share = public. Default: org (members only)")
     .option("--title <title>", "Title (default: the recording title)")
+    .option("--allow-identity", "Upload even when your name or email is still in the text data (default: stop)")
     .option("--json", "Print JSON")
-    .action(async (srcArg: string, o: { folder?: string; share?: string | true; title?: string; json?: boolean }) => {
+    .action(async (srcArg: string, o: { folder?: string; share?: string | true; title?: string; allowIdentity?: boolean; json?: boolean }) => {
       const share = o.share === true ? "public" : (o.share ?? "org");
       if (share !== "public" && share !== "org") throw new CliError(EXIT.usage, `--share takes public or org, not "${share}".`);
-      const done = await uploadRecording(srcArg, { share, folder: o.folder, title: o.title, home: home() });
+      const done = await uploadRecording(srcArg, { share, folder: o.folder, title: o.title, home: home(), allowIdentity: o.allowIdentity });
       print(o.json, done, done.share_url ?? done.id);
+    });
+
+  program
+    .command("unshare <link>")
+    .description("Revoke a share link (URL or share id) of an uploaded recording. The recording stays in the cloud")
+    .option("--json", "Print JSON")
+    .action(async (link: string, o: { json?: boolean }) => {
+      const r = await unshare(link, home());
+      print(o.json, r, `Revoked share link ${r.share_id}. It no longer opens.`);
+    });
+
+  program
+    .command("delete <recording>")
+    .description("Delete an uploaded recording (cloud id, or a share URL of it). All its share links stop working")
+    .option("--json", "Print JSON")
+    .action(async (rec: string, o: { json?: boolean }) => {
+      const r = await deleteUpload(rec, home());
+      print(o.json, r, `Deleted uploaded recording ${r.id}. Its share links no longer open.`);
     });
 
   program

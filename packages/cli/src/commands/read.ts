@@ -103,14 +103,15 @@ export function readCommand(program: Command): void {
 
   read
     .command("frames <src>")
-    .description("Save video frames as JPG: a 3x3 overview grid, or frames at given times")
+    .description("Save video frames as JPG: a 3x3 overview grid, or frames at given times. Blur is burned in, as in export and upload")
     .option("--overview", "One 3x3 grid of 9 frames with time labels")
     .option("--at <ms>", "Frames at these times (ms), e.g. 1000,4000")
+    .option("--raw", "Do not burn in the blur annotations (the frames as recorded)")
     .option("--out <dir>", "Folder for the JPG files (default: a new temp folder)")
     .option("--json", "Print JSON")
-    .action(async (src: string, o: Json & { overview?: boolean; at?: string; out?: string }) => {
+    .action(async (src: string, o: Json & { overview?: boolean; at?: string; raw?: boolean; out?: string }) => {
       checkFrames({ overview: o.overview, at: o.at === undefined ? undefined : [] });
-      const f = { overview: o.overview, at: o.at !== undefined ? parseTimes(o.at) : undefined };
+      const f = { overview: o.overview, at: o.at !== undefined ? parseTimes(o.at) : undefined, raw: o.raw };
       const { recording, videoPath } = await loadSource(src, { video: true });
       const out = o.out ? resolve(o.out) : mkdtempSync(join(tmpdir(), "lookhere-frames-"));
       mkdirSync(out, { recursive: true });

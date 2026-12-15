@@ -82,6 +82,13 @@ beforeAll(async () => {
       files.set(put[1]!, body);
       return json(200, { name: put[1], size: body.length });
     }
+    if (req.method === "DELETE" && (url === "/v1/shares/abc" || url === "/v1/recordings/lh_1")) return res.writeHead(204).end();
+    if (req.method === "GET" && url.startsWith("/v1/recordings?")) {
+      // Two pages: the share "abc" is on the second one.
+      return url.includes("cursor=")
+        ? json(200, { items: [{ id: "lh_1", shares: [{ id: "abc" }] }], next_cursor: null })
+        : json(200, { items: [{ id: "lh_0", shares: [{ id: "zzz" }] }], next_cursor: "c2" });
+    }
     if (url === "/v1/recordings/lh_1/finalize") {
       const { share } = JSON.parse(body.toString()) as { share: string };
       return json(200, { id: "lh_1", share_url: `${api}/r/abc`, visibility: share });
@@ -152,6 +159,47 @@ describe("lookhere login / upload / read <share url>", () => {
     const f = await lookhere(home, ["read", "frames", `${api}/r/abc`, "--overview", "--json"]);
     expect(f.exitCode).toBe(0);
     expect(JSON.parse(String(f.stdout))[0].times).toHaveLength(9);
+  });
+});
+
+describe("lookhere unshare / delete", () => {
+  const home = mkdtempSync(join(tmpdir(), "lh-unshare-"));
+  const env = (key = KEY) => ({ extraEnv: { LOOKHERE_API_URL: api, LOOKHERE_API_KEY: key } });
+
+  it("unshare takes a share URL (also .md) or a share id and sends DELETE /v1/shares/:id", async () => {
+    for (const arg of [`${api}/r/abc`, `${api}/r/abc.md`, "abc"]) {
+      seen.length = 0;
+      const r = await lookhere(home, ["unshare", arg, "--json"], env());
+      expect(r.stderr).toBe("");
+      expect(JSON.parse(String(r.stdout))).toEqual({ share_id: "abc", revoked: true });
+      expect(seen).toEqual([{ method: "DELETE", url: "/v1/shares/abc", auth: `Bearer ${KEY}`, size: 0 }]);
+    }
+  });
+
+  it("delete takes a cloud id; a share URL is found in the recordings list (next pages too)", async () => {
+    seen.length = 0;
+    const byId = await lookhere(home, ["delete", "lh_1"], env());
+    expect(String(byId.stdout)).toContain("Deleted uploaded recording lh_1");
+    expect(seen.map((s) => `${s.method} ${s.url}`)).toEqual(["DELETE /v1/recordings/lh_1"]);
+    seen.length = 0;
+    const byUrl = await lookhere(home, ["delete", `${api}/r/abc`, "--json"], env());
+    expect(JSON.parse(String(byUrl.stdout))).toEqual({ id: "lh_1", deleted: true });
+    expect(seen.map((s) => `${s.method} ${s.url}`)).toEqual([
+      "GET /v1/recordings?limit=100",
+      "GET /v1/recordings?limit=100&cursor=c2",
+      "DELETE /v1/recordings/lh_1",
+    ]);
+  });
+
+  it("unknown share: exit 3; no key: a login hint; not a share URL: exit 1", async () => {
+    const r = await lookhere(home, ["delete", `${api}/r/nope`], env());
+    expect(r.exitCode).toBe(3);
+    expect(String(r.stderr)).toContain("nope");
+    expect((await lookhere(home, ["unshare", `${api}/r/nope`], env())).exitCode).toBe(3);
+    const noKey = await lookhere(home, ["unshare", "abc"], { extraEnv: { LOOKHERE_API_URL: api } });
+    expect(noKey.exitCode).toBe(1);
+    expect(String(noKey.stderr)).toContain("lookhere login");
+    expect((await lookhere(home, ["unshare", `${api}/app/x`], env())).exitCode).toBe(1);
   });
 });
 

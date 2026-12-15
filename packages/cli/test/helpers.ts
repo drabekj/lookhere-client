@@ -7,7 +7,8 @@ export const MAIN = fileURLToPath(new URL("../dist/main.js", import.meta.url));
 
 /** Env for the CLI: a temp home, and no session from the outer shell. */
 export function cliEnv(home: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, LOOKHERE_HOME: home, ...extra };
+  // No git / OS name of the machine: only the `hide` list of the temp home is hidden.
+  const env: NodeJS.ProcessEnv = { ...process.env, LOOKHERE_HOME: home, LOOKHERE_IDENTITY_AUTO: "0", ...extra };
   if (!("LOOKHERE_SESSION" in extra)) delete env.LOOKHERE_SESSION;
   // Old names (read as a fallback): an outer shell must not leak them in.
   for (const k of ["EXHIBIT_HOME", "EXHIBIT_SESSION"]) if (!(k in extra)) delete env[k];

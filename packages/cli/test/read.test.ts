@@ -135,6 +135,39 @@ describe("lookhere read", () => {
     for (const f of files) expect(existsSync(f.path)).toBe(true);
   });
 
+  it("frames burns in the blur annotations (as export does); --raw does not", async () => {
+    const dir = join(home, "blurred");
+    await cp(SAMPLE, dir, { recursive: true });
+    const rect = { x: 0, y: 10, w: 220, h: 50 }; // the "Exhibit fixture" title
+    const blurs = [
+      { id: "b1", fromMs: 0, toMs: 3000, shape: "blur", rect, author: "test" },
+      { id: "b2", fromMs: 3500, toMs: 4000, shape: "blur", rect: { x: 600, y: 600, w: 50, h: 50 }, author: "test" },
+    ];
+    await writeFile(join(dir, "annotations.json"), JSON.stringify(blurs));
+    const at = async (args: string[]) => {
+      const o = await mkdtemp(join(tmpdir(), "lookhere-frames-b-"));
+      const r = await lookhere(home, ["read", "frames", dir, "--at", "1000", "--out", o, "--json", ...args]);
+      expect(r.stderr).toBe("");
+      const [f] = JSON.parse(r.stdout) as { path: string; blurred?: number }[];
+      const gray = execFileSync(
+        "ffmpeg",
+        ["-hide_banner", "-loglevel", "error", "-i", f!.path, "-vf", `crop=${rect.w - 8}:${rect.h - 8}:${rect.x + 4}:${rect.y + 4}`, "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1"],
+        { maxBuffer: 16 * 1024 * 1024 },
+      );
+      return { f: f!, gray };
+    };
+    const blurred = await at([]);
+    const raw = await at(["--raw"]);
+    expect(blurred.f.blurred).toBe(1); // only b1 is on screen at 1000 ms
+    expect(raw.f.blurred).toBeUndefined();
+    // Blur smooths the rect: less change between neighbour pixels than in the raw frame.
+    const edges = (b: Buffer) => b.reduce((sum, v, i) => (i > 0 ? sum + Math.abs(v - b[i - 1]!) : sum), 0);
+    expect(edges(blurred.gray)).toBeLessThan(edges(raw.gray) * 0.8);
+    const text = await lookhere(home, ["read", "frames", dir, "--overview", "--out", out]);
+    expect(text.exitCode).toBe(0);
+    expect(text.stdout).toMatch(/\(1 blur box burned in\)|\(2 blur boxes burned in\)/);
+  });
+
   it("frames: no video gives exit 1; no mode gives exit 1", async () => {
     const dir = join(home, "novideo");
     await cp(SAMPLE, dir, { recursive: true });

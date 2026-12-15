@@ -9,7 +9,8 @@ export const DEFAULT_API_URL = "https://api.lookhere.dev";
 /** Share links on this origin may get the API key too (org-only links need it). */
 export const DEFAULT_SHARE_ORIGIN = "https://lookhere.dev";
 
-export type CloudConfig = { apiUrl: string; apiKey?: string };
+/** `email`: the key owner, saved at login so recordings can hide it. */
+export type CloudConfig = { apiUrl: string; apiKey?: string; email?: string };
 
 export function cloudFile(home: string): string {
   return join(home, "cloud.json");

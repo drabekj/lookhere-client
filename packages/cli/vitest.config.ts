@@ -7,5 +7,7 @@ export default defineProject({
     globalSetup: ["./test/globalSetup.ts"],
     testTimeout: 60_000,
     hookTimeout: 60_000,
+    // The machine's git / OS name must not change test recordings (only `hide` in config.json counts).
+    env: { LOOKHERE_IDENTITY_AUTO: "0" },
   },
 });

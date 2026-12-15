@@ -209,6 +209,49 @@ describe("recording session", () => {
     expect(JSON.stringify(ex.manifest)).not.toContain("abc");
   }, 60_000);
 
+  /** Records a page that loads the user (`/api/me`), logs the name and adds a mark, with `hideIdentity`. */
+  async function identityRun(hideIdentity: false | string[]): Promise<{ files: string; ex: Awaited<ReturnType<typeof readRecording>> }> {
+    const rec = await startRecording({ cdp: String(chrome.port), title: "Bug for Jane Doe", url: fixture.url, home, hideIdentity });
+    recordings.push(rec);
+    const page = await driver();
+    await page.evaluate(async () => {
+      const r = await fetch("/api/me?email=jane%40example.com&q=Jane+Doe", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-owner": "Jane Doe" },
+        body: JSON.stringify({ assignee: "jane@example.com", note: "Hi Doe" }),
+      });
+      console.log("user", await r.text());
+    });
+    await sleep(300);
+    rec.addMark({ label: "Jane Doe opens the board", narration: "Doe clicks." });
+    await rec.stop();
+    const files = (
+      await Promise.all(["events.jsonl", "manifest.json", "marks.json"].map((f) => readFile(join(rec.dir, f), "utf8")))
+    ).join("\n");
+    return { files, ex: await readRecording(rec.dir) };
+  }
+
+  it("hideIdentity -> name and email replaced in network URL, headers, bodies, console, marks and title", async () => {
+    const { files, ex } = await identityRun(["Jane Doe", "jane@example.com"]);
+    expect(files).not.toMatch(/jane|doe/i);
+    const net = ex.events.find((e) => e.type === "network" && e.url.includes("/api/me"));
+    expect(net).toMatchObject({ type: "network" });
+    if (net?.type !== "network") throw new Error("no /api/me request");
+    expect(net.url).toContain("email=[email]");
+    expect(JSON.stringify(net)).toContain("[name]");
+    expect(ex.events.some((e) => e.type === "console" && e.text.includes("[email]"))).toBe(true);
+    expect(ex.marks[0]!.label).toBe("[name] opens the board");
+    expect(ex.manifest.title).toBe("Bug for [name]");
+    expect(ex.manifest.sanitizer.identity).toBeGreaterThan(5);
+  }, 60_000);
+
+  it("hideIdentity false -> name and email kept, no identity count", async () => {
+    const { files, ex } = await identityRun(false);
+    expect(files).toContain("Jane Doe");
+    expect(files).toContain("jane@example.com");
+    expect(ex.manifest.sanitizer.identity).toBeUndefined();
+  }, 60_000);
+
   it("stop() during an auto-finalize -> same result, finalize runs once", async () => {
     const rec = await start();
     await chrome.kill("SIGKILL");

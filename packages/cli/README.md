@@ -40,6 +40,18 @@ lookhere read network <src> --status 4xx,5xx
 lookhere read console <src>
 ```
 
+## Privacy
+
+LookHere masks secrets (auth headers, cookies, tokens, passwords) before it writes a recording. It also hides your own name and email: they show as `[name]` and `[email]`.
+
+```sh
+lookhere hide list             # values from git, the OS user, lookhere login and config
+lookhere hide add "Jane Doe"   # also hide this value
+lookhere record run --no-hide-identity ...   # keep them for one recording
+```
+
+`export` and `upload` stop when your name or email is still in the text data (`--allow-identity` goes on). The video is not changed: blur parts with `lookhere annotate --shape blur`.
+
 ## Share by link (cloud beta)
 
 ```sh

@@ -1,4 +1,5 @@
 export * from "./sanitize.js";
+export * from "./identity.js";
 export { startRecording, recordPage, type LiveRecording, type PageRecordingOptions, type RecordingOptions, type StopResult } from "./session.js";
 export { Clock } from "./capture/clock.js";
 export { attachConsole } from "./capture/console.js";

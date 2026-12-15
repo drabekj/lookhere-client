@@ -2,15 +2,27 @@ import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { formatTime, type Recording } from "@lookhere/format";
+import { formatTime, type Annotation, type Recording } from "@lookhere/format";
 import { findFfmpeg } from "@lookhere/recorder";
+import { blurFilter, videoSize } from "./blur.js";
 import { CliError, EXIT } from "./errors.js";
 import { checkFrames, type FramesOptions, type Out } from "./core/read.js";
 
 const run = promisify(execFile);
 
-/** `labels`: overview only, true if the time labels were drawn on the tiles. */
-export type Frame = { path: string; times: number[]; labels?: boolean };
+/**
+ * `labels`: overview only, true if the time labels were drawn on the tiles.
+ * `blurred`: the number of blur boxes burned into this image (0 = none were on screen).
+ */
+export type Frame = { path: string; times: number[]; labels?: boolean; blurred?: number };
+
+/** Blur annotations to burn into the frames, and the video size (for the clamp). */
+type BlurSpec = { blurs: Annotation[]; frame: { width: number; height: number } };
+
+/** The blur annotations on screen at `ms`, made to cover the whole (one frame) clip. */
+function activeAt(blurs: Annotation[], ms: number): Annotation[] {
+  return blurs.filter((a) => a.fromMs <= ms && ms <= a.toMs).map((a) => ({ ...a, fromMs: 0, toMs: 1e9 }));
+}
 
 const FPS = 25;
 const TILE_WIDTH = 640;
@@ -57,7 +69,7 @@ export function overviewTimes(durationMs: number): number[] {
 }
 
 /** A 3x3 grid of 9 frames over the whole video, each with its `m:ss` label (if drawtext works). */
-export async function overview(videoPath: string, durationMs: number, outDir: string): Promise<Frame> {
+export async function overview(videoPath: string, durationMs: number, outDir: string, blur?: BlurSpec): Promise<Frame> {
   checkVideo(videoPath);
   const times = overviewTimes(durationMs);
   const frames = times.map((t) => Math.floor((t * FPS) / 1000));
@@ -75,35 +87,61 @@ export async function overview(videoPath: string, durationMs: number, outDir: st
   }
   filters.push("tile=3x3");
   const path = join(outDir, "overview.jpg");
-  await ffmpeg(["-i", videoPath, "-vf", filters.join(","), "-fps_mode", "passthrough", "-frames:v", "1", "-q:v", "3", path]);
+  // Only the blurs on screen at a tile: the rest cannot show, and fewer boxes = a shorter graph.
+  const shown = blur ? blur.blurs.filter((a) => frames.some((n) => a.fromMs <= (n * 1000) / FPS && (n * 1000) / FPS <= a.toMs)) : [];
+  const graph = blur && blurFilter(shown, blur.frame);
+  const vf = graph ? ["-filter_complex", `${graph};[out]${filters.join(",")}[grid]`, "-map", "[grid]"] : ["-vf", filters.join(",")];
+  await ffmpeg(["-i", videoPath, ...vf, "-fps_mode", "passthrough", "-frames:v", "1", "-q:v", "3", path]);
   if (!existsSync(path)) throw new CliError(EXIT.usage, "ffmpeg wrote no overview image.");
-  return { path, times, labels };
+  return { path, times, labels, ...(blur && { blurred: graph ? countBoxes(graph) : 0 }) };
 }
 
+/** The number of blur boxes in a blurFilter graph. */
+const countBoxes = (graph: string) => graph.match(/boxblur=/g)?.length ?? 0;
+
 /** One full-size JPG per time (ms). Times after the end use the last frame. */
-export async function framesAt(videoPath: string, durationMs: number, times: number[], outDir: string): Promise<Frame[]> {
+export async function framesAt(videoPath: string, durationMs: number, times: number[], outDir: string, blur?: BlurSpec): Promise<Frame[]> {
   checkVideo(videoPath);
   const out: Frame[] = [];
   for (const t of times) {
     const at = Math.max(0, Math.min(t, durationMs - 1000 / FPS));
     const path = join(outDir, `frame-${t}.jpg`);
-    await ffmpeg(["-ss", (at / 1000).toFixed(3), "-i", videoPath, "-frames:v", "1", "-q:v", "3", path]);
+    const graph = blur && blurFilter(activeAt(blur.blurs, at), blur.frame);
+    const vf = graph ? ["-filter_complex", graph, "-map", "[out]"] : [];
+    await ffmpeg(["-ss", (at / 1000).toFixed(3), "-i", videoPath, ...vf, "-frames:v", "1", "-q:v", "3", path]);
     if (!existsSync(path)) throw new CliError(EXIT.usage, `ffmpeg wrote no frame at ${t} ms.`);
-    out.push({ path, times: [t] });
+    out.push({ path, times: [t], ...(blur && { blurred: graph ? countBoxes(graph) : 0 }) });
   }
   return out;
 }
 
 function frameText(f: Frame): string {
-  if (f.labels === undefined) return f.path;
-  const line = `${f.path}  tiles (left to right, top to bottom): ${f.times.map(formatTime).join(" ")}`;
+  const blurred = f.blurred === undefined ? "" : `  (${f.blurred} blur box${f.blurred === 1 ? "" : "es"} burned in)`;
+  if (f.labels === undefined) return `${f.path}${blurred}`;
+  const line = `${f.path}${blurred}  tiles (left to right, top to bottom): ${f.times.map(formatTime).join(" ")}`;
   return f.labels ? line : `${line}\n(labels not drawn: ffmpeg has no drawtext)`;
 }
 
-/** Writes JPG files to `out`: a 3x3 overview grid, or one frame per time. */
-export async function readFrames(ex: Recording, videoPath: string, f: FramesOptions, out: string): Promise<Out & { frames: Frame[] }> {
+/**
+ * Writes JPG files to `out`: a 3x3 overview grid, or one frame per time. The blur annotations
+ * are burned in (as export and upload do), unless `raw`: what you see is what a share link shows.
+ */
+export async function readFrames(
+  ex: Recording,
+  videoPath: string,
+  f: FramesOptions & { raw?: boolean },
+  out: string,
+): Promise<Out & { frames: Frame[] }> {
   checkFrames(f);
+  checkVideo(videoPath);
   const d = ex.manifest.durationMs;
-  const frames = f.at ? await framesAt(videoPath, d, f.at, out) : [await overview(videoPath, d, out)];
+  const blurs = f.raw ? [] : ex.annotations.filter((a) => a.shape === "blur");
+  let blur: BlurSpec | undefined;
+  if (blurs.length > 0) {
+    const frame = await videoSize(videoPath);
+    if (!frame) throw new CliError(EXIT.usage, "Cannot read the video size, so the blur cannot be burned in. Use --raw for frames without blur.");
+    blur = { blurs, frame };
+  }
+  const frames = f.at ? await framesAt(videoPath, d, f.at, out, blur) : [await overview(videoPath, d, out, blur)];
   return { frames, json: frames, text: frames.map(frameText).join("\n") };
 }

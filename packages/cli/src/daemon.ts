@@ -25,6 +25,8 @@ export type DaemonConfig = {
   author?: Manifest["author"];
   kind?: Manifest["kind"];
   intro?: Manifest["intro"];
+  /** False: `--no-hide-identity` (keep the person's name and email). */
+  hideIdentity?: false;
 };
 
 /** Messages to the parent over the fork channel. */
@@ -53,6 +55,7 @@ async function run(cfg: DaemonConfig): Promise<void> {
       ...(cfg.author ? { author: cfg.author } : {}),
       ...(cfg.kind ? { kind: cfg.kind } : {}),
       ...(cfg.intro ? { intro: cfg.intro } : {}),
+      ...(cfg.hideIdentity === false ? { hideIdentity: false as const } : {}),
     });
   } catch (err) {
     log(`start failed: ${err instanceof Error ? err.stack : String(err)}`);

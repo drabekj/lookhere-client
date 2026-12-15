@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { exportFileName } from "@lookhere/format";
+import { exportFileName, lookhereHome } from "@lookhere/format";
 import type { Command } from "commander";
 import { burnBlur, videoSize } from "../blur.js";
 import { withAutoSkips } from "../core/write.js";
@@ -10,6 +10,7 @@ import { detectFrozen } from "../narrate/freeze.js";
 import { CliError, EXIT, oneLine, print } from "../errors.js";
 import { extractFromHtml, writeHtmlFile, type HtmlPayload, type MediaFiles } from "../html.js";
 import { posterFrame, posterRange, posterTimeMs } from "../poster.js";
+import { guardIdentity } from "../identity.js";
 import { loadSource, type Source } from "../source.js";
 
 /**
@@ -21,14 +22,14 @@ const PLAYER_HTML = [new URL("./player.html", import.meta.url), new URL("../play
   .find((p) => existsSync(p)) ?? fileURLToPath(new URL("./player.html", import.meta.url));
 
 /** Exports a recording (folder, id or file) to one `.lookhere.html` at `out`. Returns the bytes written. */
-export async function exportRecording(src: string, out: string): Promise<number> {
+export async function exportRecording(src: string, out: string, o: { allowIdentity?: boolean } = {}): Promise<number> {
   if (!existsSync(PLAYER_HTML)) {
     throw new CliError(EXIT.usage, `The player is missing (${PLAYER_HTML}). Rebuild the CLI with pnpm build.`);
   }
   const source = await loadSource(src);
   const tmp = mkdtempSync(join(tmpdir(), "lookhere-export-"));
   try {
-    const { payload, files } = await payloadOf(source, src, tmp);
+    const { payload, files } = await payloadOf(source, src, tmp, { ...o, verb: "exported" });
     return writeHtmlFile(out, readFileSync(PLAYER_HTML, "utf8"), payload, files);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -80,12 +81,18 @@ async function withFrozen(src: Source): Promise<Source["recording"]> {
  * The payload without the video and audio, and the files they come from: `writeHtmlFile`
  * streams them into the export, so a long recording is never in memory as a whole.
  */
-export async function payloadOf(src: Source, srcArg: string, tmp: string): Promise<{ payload: HtmlPayload; files: MediaFiles }> {
+export async function payloadOf(
+  src: Source,
+  srcArg: string,
+  tmp: string,
+  o: { allowIdentity?: boolean; home?: string; verb: string },
+): Promise<{ payload: HtmlPayload; files: MediaFiles }> {
   const files = src.recording.manifest.files;
   const audioPath = src.dir && files.audio ? join(src.dir, files.audio) : undefined;
   const audio = audioPath && existsSync(audioPath) ? audioPath : undefined;
   const captionsPath = src.dir && files.captions ? join(src.dir, files.captions) : undefined;
   const captions = captionsPath && existsSync(captionsPath) ? readFileSync(captionsPath, "utf8") : undefined;
+  guardIdentity(src.recording, captions, { home: o.home ?? lookhereHome(), allow: o.allowIdentity, verb: o.verb });
   const video = await videoOf(src, srcArg, tmp);
   const poster = await posterOf(src, video.path);
   return {
@@ -115,9 +122,10 @@ export function exportCommand(program: Command): void {
     )
     .option("--out <path>", "Output file (default: ./<title>.lookhere.html)")
     .option("--html", "Export as one HTML file (default; the only format)")
-    .action(async (src: string, o: { out?: string }) => {
+    .option("--allow-identity", "Export even when your name or email is still in the text data (default: stop)")
+    .action(async (src: string, o: { out?: string; allowIdentity?: boolean }) => {
       const path = resolve(o.out ?? exportFileName((await loadSource(src)).recording));
-      const bytes = await exportRecording(src, path);
+      const bytes = await exportRecording(src, path, { allowIdentity: o.allowIdentity });
       print(true, { path, bytes }, "");
     });
 }

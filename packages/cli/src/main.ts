@@ -6,6 +6,7 @@ import { browserCommand } from "./commands/browser.js";
 import { cloudCommands } from "./commands/cloud.js";
 import { commentCommand } from "./commands/comment.js";
 import { exportCommand } from "./commands/export.js";
+import { hideCommand } from "./commands/hide.js";
 import { introCommand } from "./commands/intro.js";
 import { listCommand } from "./commands/list.js";
 import { markCommand } from "./commands/mark.js";
@@ -37,6 +38,7 @@ exportCommand(program);
 browserCommand(program);
 mcpCommand(program, home);
 cloudCommands(program, home);
+hideCommand(program, home);
 
 try {
   await program.parseAsync(process.argv);

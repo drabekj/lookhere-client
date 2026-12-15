@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import type { Annotation } from "@lookhere/format";
 import { findFfmpeg } from "@lookhere/recorder";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { blurFilter, burnBlur, videoSize } from "../src/blur.js";
+import { blurFilter, blurPasses, burnBlur, MAX_BOXES_PER_PASS, videoSize } from "../src/blur.js";
 
 const run = promisify(execFile);
 const FRAME = { width: 320, height: 240 };
@@ -54,6 +54,59 @@ describe("blurFilter", () => {
         "[v0][b1]overlay=100:100:enable='between(t,0.000,0.500)'[out]",
     );
   });
+});
+
+describe("merge and passes (many blurs)", () => {
+  /** 250 blurs like an agent writes them: one per second step on 5 rects, plus 50 different rects. */
+  function many(): Annotation[] {
+    const rects = [0, 1, 2, 3, 4].map((i) => ({ x: 10 + i * 60, y: 10, w: 40, h: 40 }));
+    const steps = Array.from({ length: 200 }, (_, i) => blur(rects[i % 5]!, Math.floor(i / 5) * 100, Math.floor(i / 5) * 100 + 150));
+    const others = Array.from({ length: 50 }, (_, i) => blur({ x: (i * 6) % 280, y: 80 + (i % 10) * 14, w: 30 + (i % 3) * 2, h: 10 }, i * 10, i * 10 + 50));
+    return [...steps, ...others];
+  }
+
+  it("same rect with overlapping or near times: one box over the whole time", () => {
+    const r = { x: 0, y: 0, w: 40, h: 40 };
+    const f = blurFilter([blur(r, 0, 1000), blur(r, 1200, 2000), blur(r, 5000, 6000)], FRAME)!;
+    expect(f.match(/boxblur=/g)).toHaveLength(2);
+    expect(f).toContain("between(t,0.000,2.000)");
+    expect(f).toContain("between(t,5.000,6.000)");
+  });
+
+  it("a box inside a bigger box over the same time is dropped", () => {
+    const f = blurFilter([blur({ x: 10, y: 10, w: 20, h: 20 }, 1000, 1500), blur({ x: 0, y: 0, w: 100, h: 100 }, 0, 2000)], FRAME)!;
+    expect(f.match(/boxblur=/g)).toHaveLength(1);
+    expect(f).toContain("crop=100:100:0:0");
+  });
+
+  it("250 blurs: merged, and no pass has more than MAX_BOXES_PER_PASS boxes", () => {
+    const passes = blurPasses(many(), FRAME);
+    const counts = passes.map((p) => p.match(/boxblur=/g)!.length);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(55); // 5 merged rects + 50 others
+    expect(passes.length).toBe(2);
+    for (const c of counts) expect(c).toBeLessThanOrEqual(MAX_BOXES_PER_PASS);
+    for (const p of passes) expect(p.endsWith("[out]")).toBe(true);
+  });
+
+  it("250 blurs burn in (real ffmpeg, more passes), temp files removed", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "lookhere-blur-many-"));
+    try {
+      const src = join(dir, "src.mp4");
+      const out = join(dir, "out.mp4");
+      // prettier-ignore
+      await run(findFfmpeg(), [
+        "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:duration=4",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", src,
+      ]);
+      await burnBlur(src, many(), FRAME, out);
+      expect(await videoSize(out)).toEqual(FRAME);
+      const { readdir } = await import("node:fs/promises");
+      expect((await readdir(dir)).sort()).toEqual(["out.mp4", "src.mp4"]); // no pass files left
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
 });
 
 describe("burnBlur (real ffmpeg)", () => {

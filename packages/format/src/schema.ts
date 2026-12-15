@@ -44,6 +44,8 @@ export const Manifest = z.object({
     params: z.number().int().nonnegative(),
     bodyKeys: z.number().int().nonnegative(),
     inputs: z.number().int().nonnegative(),
+    /** Optional. Name and email hits replaced with `[name]` / `[email]`. Missing: hiding was off (or an older recorder). */
+    identity: z.number().int().nonnegative().optional(),
   }),
   files: z.object({
     video: z.literal("video.mp4"),

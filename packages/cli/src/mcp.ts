@@ -61,7 +61,11 @@ export function mcpServer(home: () => string): McpServer {
         const { frames } = await readFrames(recording, videoPath, args, out);
         return {
           content: frames.flatMap((f) => [
-            { type: "text" as const, text: JSON.stringify({ times: f.times, ...(f.labels !== undefined ? { labels: f.labels } : {}) }) },
+            { type: "text" as const, text: JSON.stringify({
+              times: f.times,
+              ...(f.labels !== undefined ? { labels: f.labels } : {}),
+              ...(f.blurred !== undefined ? { blurred: f.blurred } : {}),
+            }) },
             { type: "image" as const, data: readFileSync(f.path).toString("base64"), mimeType: "image/jpeg" },
           ]),
         };

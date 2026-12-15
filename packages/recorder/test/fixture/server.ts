@@ -81,6 +81,10 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       res.setHeader("x-csrftoken", "S3CR3T_resheader");
       res.setHeader("set-cookie", "sid=S3CR3T_cookie; HttpOnly");
       return send(res, 200, "application/json", '{"key":"S3CR3T_loginkey","domain":"x.example.app"}');
+    case "/api/me":
+      // The logged-in user (identity hiding tests).
+      res.setHeader("x-user-email", "jane@example.com");
+      return send(res, 200, "application/json", '{"user":{"name":"Jane Doe","email":"Jane@Example.com","first":"Jane"},"jane@example.com":true}');
     case "/api/hang":
       return; // never answers; close() drops the connection
     case "/api/login": {

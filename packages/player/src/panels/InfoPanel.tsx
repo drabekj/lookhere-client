@@ -12,6 +12,7 @@ export function redactionText(s: Manifest["sanitizer"]): string {
     plural(s.params, "param", "params"),
     plural(s.bodyKeys, "body key", "body keys"),
     plural(s.inputs, "input", "inputs"),
+    ...(s.identity ? [plural(s.identity, "name or email", "names or emails")] : []),
   ].join(", ")}`;
 }
 
@@ -41,7 +42,7 @@ export const InfoPanel = memo(function InfoPanel({ recording }: { recording: Rec
   const m = recording.manifest;
   const c = counts(recording);
   const created = new Date(m.createdAt);
-  const total = m.sanitizer.headers + m.sanitizer.params + m.sanitizer.bodyKeys + m.sanitizer.inputs;
+  const total = m.sanitizer.headers + m.sanitizer.params + m.sanitizer.bodyKeys + m.sanitizer.inputs + (m.sanitizer.identity ?? 0);
   return (
     <div className="lookhere-scroll min-h-0 flex-1 overflow-auto pb-4">
       <Group title="Privacy">
@@ -51,7 +52,7 @@ export const InfoPanel = memo(function InfoPanel({ recording }: { recording: Rec
         </p>
         <p className="text-muted-foreground mt-1.5 text-xs leading-5">
           {total > 0
-            ? "Secret values were replaced with [redacted] before the recording was saved."
+            ? "Secret values were replaced with [redacted], and your name and email with [name] and [email], before the recording was saved."
             : "No secret values were found. Values that look like secrets are replaced with [redacted]."}
         </p>
       </Group>

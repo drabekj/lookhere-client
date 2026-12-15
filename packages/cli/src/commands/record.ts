@@ -21,9 +21,10 @@ type StartOpts = {
   author?: Manifest["author"];
   kind?: Manifest["kind"];
   intro?: Manifest["intro"];
+  hideIdentity?: false;
 };
 /** Raw commander options of `record start` / `run`. */
-type RawOpts = { cdp: string; title: string; url?: string; bodies: boolean; keepPage?: boolean; author?: string; agent?: string; kind?: string; intro?: string };
+type RawOpts = { cdp: string; title: string; url?: string; bodies: boolean; hideIdentity?: boolean; keepPage?: boolean; author?: string; agent?: string; kind?: string; intro?: string };
 
 /** `record run` with an intro (or kind) waits this long after the video starts, before the cmd. */
 export const INTRO_HOLD_MS = 3000;
@@ -62,7 +63,7 @@ export async function startSession(home: string, o: StartOpts): Promise<Started>
     env: { ...process.env, LOOKHERE_HOME: home },
   });
   closeSync(fd);
-  const cfg: DaemonConfig = { session, home, cwd: process.cwd(), cdp: o.cdp, title: o.title, bodies: o.bodies, ...(o.keepPage ? { keepPage: true } : {}), ...(o.url ? { url: o.url } : {}), ...(o.author ? { author: o.author } : {}), ...(o.kind ? { kind: o.kind } : {}), ...(o.intro ? { intro: o.intro } : {}) };
+  const cfg: DaemonConfig = { session, home, cwd: process.cwd(), cdp: o.cdp, title: o.title, bodies: o.bodies, ...(o.keepPage ? { keepPage: true } : {}), ...(o.url ? { url: o.url } : {}), ...(o.author ? { author: o.author } : {}), ...(o.kind ? { kind: o.kind } : {}), ...(o.intro ? { intro: o.intro } : {}), ...(o.hideIdentity === false ? { hideIdentity: false as const } : {}) };
   child.send(cfg);
 
   try {
@@ -190,6 +191,7 @@ function parseStart(o: RawOpts): StartOpts {
     cdp: o.cdp,
     title: o.title,
     bodies: o.bodies,
+    ...(o.hideIdentity === false ? { hideIdentity: false as const } : {}),
     ...(o.keepPage ? { keepPage: true } : {}),
     ...(o.url ? { url: o.url } : {}),
     author: { kind: "agent", name, ...(agent ? { agent } : {}) },
@@ -205,6 +207,7 @@ function startOptions(c: Command): Command {
     .requiredOption("--title <t>", "Recording title")
     .option("--url <u>", "Open this URL in the recorded tab")
     .option("--no-bodies", "Do not capture fetch/XHR bodies")
+    .option("--no-hide-identity", "Keep your name and email in the text data (default: replaced with [name] / [email]; see lookhere hide list)")
     .option("--keep-page", "Record the page the tab shows now (default: start from a blank tab, so an earlier page never leaks in)")
     .option("--author <name>", "Author name (default: $LOOKHERE_AUTHOR, else Claude)")
     .option("--agent <id>", "Agent that records: claude, codex, gemini, cursor, copilot, other (default: $LOOKHERE_AGENT, else detected)")

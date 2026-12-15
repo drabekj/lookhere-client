@@ -30,7 +30,7 @@ export function tool<A>(fn: (args: A) => Promise<CallToolResult>): (args: A) => 
   };
 }
 
-export type FramesArgs = { src: string; overview?: boolean; at?: number[] };
+export type FramesArgs = { src: string; overview?: boolean; at?: number[]; raw?: boolean };
 
 export type ReadToolsOptions = {
   /** Loads the recording for `src`. Throw for not found / no access. */
@@ -116,11 +116,13 @@ export function registerReadTools(server: McpServer, o: ReadToolsOptions): void 
     {
       title: "Read video frames",
       annotations: READ_ONLY,
-      description: "Video frames as JPEG images: a 3x3 overview grid with time labels, or frames at given times",
+      description:
+        "Video frames as JPEG images: a 3x3 overview grid with time labels, or frames at given times. Blur annotations are burned in (as in a share link) unless raw",
       inputSchema: {
         src,
         overview: z.boolean().optional().describe("One 3x3 grid of 9 frames"),
         at: z.array(msInput).min(1).optional().describe("Frames at these times (ms)"),
+        raw: z.boolean().optional().describe("Frames as recorded, without the blur annotations burned in"),
       },
     },
     tool(async (args: FramesArgs) => {

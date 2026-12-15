@@ -23,6 +23,7 @@ import { attachNetwork, type NetworkCapture } from "./capture/network.js";
 import { startVideo, type FirstFrame, type Video } from "./capture/video.js";
 import { Sanitizer, loadRules } from "./sanitize.js";
 import { sanitizeUrlsInText } from "./capture/text.js";
+import { identityScrubber, type IdentityScrubber } from "./identity.js";
 import { TimeoutError, withTimeout } from "./capture/timeout.js";
 
 export type RecordingOptions = {
@@ -48,6 +49,12 @@ export type RecordingOptions = {
   home?: string;
   /** Folder with `lookhere.sanitize.json`. Default `process.cwd()`. */
   cwd?: string;
+  /**
+   * The recording person's name and email to hide (`[name]`, `[email]`) in all text data.
+   * Default: collected (git, OS user, cloud login, `hide` in `~/.lookhere/config.json`), unless
+   * `hideIdentity: false` is in that config. `false` = off. A list = exactly these values.
+   */
+  hideIdentity?: false | string[];
 };
 
 export type StopResult = {
@@ -116,6 +123,7 @@ export async function startRecording(opts: RecordingOptions): Promise<LiveRecord
   const author = opts.author ?? { kind: "agent" as const, name: envVar("AUTHOR") || "Claude" };
   const rules = loadRules(opts.cwd ?? process.cwd());
   const s = new Sanitizer(rules);
+  const idn = identityScrubber(opts.hideIdentity);
   mkdirSync(dir, { recursive: true });
 
   let browser: Browser | undefined;
@@ -129,7 +137,7 @@ export async function startRecording(opts: RecordingOptions): Promise<LiveRecord
       await page.goto("about:blank", { timeout: BLANK_TIMEOUT_MS }).catch(() => {});
     }
     const cdp = await context.newCDPSession(page);
-    return await record({ opts, id, dir, author, s, browser, context, page, cdp, tabs, ownsBrowser: true });
+    return await record({ opts, id, dir, author, s, idn, browser, context, page, cdp, tabs, ownsBrowser: true });
   } catch (err) {
     await browser?.close().catch(() => {});
     rmSync(dir, { recursive: true, force: true });
@@ -154,10 +162,11 @@ export async function recordPage(page: unknown, opts: PageRecordingOptions): Pro
   const dir = join(recordingsDir(opts.home ?? lookhereHome()), id);
   const author = opts.author ?? { kind: "agent" as const, name: envVar("AUTHOR") || "Claude" };
   const s = new Sanitizer(loadRules(opts.cwd ?? process.cwd()));
+  const idn = identityScrubber(opts.hideIdentity);
   mkdirSync(dir, { recursive: true });
   try {
     const cdp = await context.newCDPSession(p);
-    return await record({ opts: { ...opts, cdp: "" }, id, dir, author, s, browser, context, page: p, cdp, tabs: 1, ownsBrowser: false });
+    return await record({ opts: { ...opts, cdp: "" }, id, dir, author, s, idn, browser, context, page: p, cdp, tabs: 1, ownsBrowser: false });
   } catch (err) {
     rmSync(dir, { recursive: true, force: true });
     throw err;
@@ -170,6 +179,8 @@ type Setup = {
   dir: string;
   author: Manifest["author"];
   s: Sanitizer;
+  /** Hides the person's name and email in every event, mark, annotation and the manifest. */
+  idn: IdentityScrubber;
   browser: Browser;
   context: BrowserContext;
   page: Page;
@@ -180,7 +191,7 @@ type Setup = {
   ownsBrowser: boolean;
 };
 
-async function record({ opts, id, dir, author, s, browser, context, page, cdp, tabs, ownsBrowser }: Setup): Promise<LiveRecording> {
+async function record({ opts, id, dir, author, s, idn, browser, context, page, cdp, tabs, ownsBrowser }: Setup): Promise<LiveRecording> {
   const clock = new Clock();
   let log!: EventLog;
   const marks: Mark[] = [];
@@ -204,8 +215,9 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
     scaleAction(e, frame);
     moves.push(e);
   };
-  const sink = (e: RecordingEvent) => {
+  const sink = (raw: RecordingEvent) => {
     if (sealed) return;
+    const e = idn.deep(raw);
     if (e.type === "navigation") onNavigation(e.url);
     if (e.type === "action" && !scale && (e.x !== undefined || e.y !== undefined || e.rect)) {
       held.push(e);
@@ -221,15 +233,15 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
   const manifest: Manifest = {
     version: FORMAT_VERSION,
     id,
-    title: opts.title,
+    title: idn.text(opts.title),
     createdAt: "",
     durationMs: 0,
     incomplete: true,
     author,
     ...(opts.kind ? { kind: opts.kind } : {}),
-    ...(opts.intro ? { intro: opts.intro } : {}),
+    ...(opts.intro ? { intro: { ...opts.intro, text: idn.text(opts.intro.text) } } : {}),
     env: {
-      url: s.url(opts.url ?? page.url()),
+      url: idn.text(s.url(opts.url ?? page.url())),
       browser: browserName(product),
       os: `${process.platform} ${release()}`,
       ...pageEnv,
@@ -241,7 +253,7 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
     files: { video: "video.mp4" },
   };
   const writeManifest = () => {
-    manifest.sanitizer = s.report;
+    manifest.sanitizer = { ...s.report, ...(idn.empty ? {} : { identity: idn.count }) };
     writeJson(join(dir, "manifest.json"), manifest);
   };
 
@@ -329,7 +341,7 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
 
   const warnings: string[] = [];
   if (tabs > 1) {
-    const text = `${tabs} tabs open; recording the first one: ${s.url(page.url())}`;
+    const text = idn.text(`${tabs} tabs open; recording the first one: ${s.url(page.url())}`);
     warnings.push(text);
     sink({ t: 0, type: "info", text });
   }
@@ -421,7 +433,7 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
       // No http(s) start URL and no navigation event (it committed before Page.enable): use the
       // tab's URL now.
       if (!navUrlSet && !/^https?:/i.test(manifest.env.url) && /^https?:/i.test(page.url())) {
-        manifest.env.url = s.url(page.url());
+        manifest.env.url = idn.text(s.url(page.url()));
       }
       manifest.durationMs = durationMs;
       manifest.incomplete = incomplete;
@@ -467,10 +479,10 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
       const mark: Mark = {
         id: `m${marks.length + 1}`,
         atMs: m.atMs === undefined ? clock.now() : Math.max(0, Math.round(m.atMs)),
-        label: m.label,
-        ...(m.narration !== undefined ? { narration: m.narration } : {}),
-        ...(m.expected !== undefined ? { expected: m.expected } : {}),
-        ...(m.actual !== undefined ? { actual: m.actual } : {}),
+        label: idn.text(m.label),
+        ...(m.narration !== undefined ? { narration: idn.text(m.narration) } : {}),
+        ...(m.expected !== undefined ? { expected: idn.text(m.expected) } : {}),
+        ...(m.actual !== undefined ? { actual: idn.text(m.actual) } : {}),
         ...(m.dull ? { dull: true } : {}),
         author: author.name,
       };
@@ -482,7 +494,8 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
       if (finalizing) throw new Error("Recording is stopped");
       if ((a.rect === undefined) === (a.selector === undefined)) throw new Error("Give exactly one of rect or selector.");
       const fromMs = a.atMs ?? clock.now();
-      const { rect, selector, atMs: _atMs, ...rest } = a;
+      const { rect, selector, atMs: _atMs, ...plain } = a;
+      const rest = idn.deep(plain);
       let cssRect: AnnotateInput["rect"];
       if (selector !== undefined) {
         const { cssVisualViewport: v } = await cdp.send("Page.getLayoutMetrics");
@@ -494,7 +507,7 @@ async function record({ opts, id, dir, author, s, browser, context, page, cdp, t
         ...rest,
         fromMs,
         ...(rect ? { rect } : {}),
-        ...(cssRect ? { cssRect, selector } : {}),
+        ...(cssRect ? { cssRect, selector: idn.text(selector!) } : {}),
       });
     },
   };
