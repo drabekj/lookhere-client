@@ -1,0 +1,19 @@
+packages/cli/package.json
+  s_47b94ff9387f24::t_10a42f895d5fb5 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e61dd8568d8ec3a014c61e3a7c8c4133a623678",
+  "prompts": {},
+  "sessions": {
+    "s_47b94ff9387f24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04421753-b972-4351-84d1-6de6f66ee12f",
+        "model": "unknown"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
