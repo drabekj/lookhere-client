@@ -1,0 +1,77 @@
+packages/cli/README.md
+  s_82d5ebc81ae950::t_d0fbb0983c2dcd 43-54
+packages/cli/src/blur.ts
+  s_82d5ebc81ae950::t_f02a7efc31772b 2,14-17,20,44,47-48,50-51,53-84,90,95-113,117,120-144
+packages/cli/src/cloud.ts
+  s_82d5ebc81ae950::t_5bd68d516d54c5 12-13
+packages/cli/src/commands/cloud.ts
+  s_82d5ebc81ae950::t_6b23786081616d 11,29-30,41,178-218,233-234,252,254,257,261-278
+packages/cli/src/commands/export.ts
+  s_82d5ebc81ae950::t_e98c563a04aa66 5,13,25,32,84-89,95,125-126,128
+packages/cli/src/commands/hide.ts
+  s_82d5ebc81ae950::t_88f1e41350d171 1-72
+packages/cli/src/commands/read.ts
+  s_82d5ebc81ae950::t_3bb8ceeab80e4b 106,109,112,114
+packages/cli/src/commands/record.ts
+  s_82d5ebc81ae950::t_56ec498e5e4a26 24,27,66,194,210
+packages/cli/src/daemon.ts
+  s_82d5ebc81ae950::t_a3cf20d7b1a52a 28-29,58
+packages/cli/src/frames.ts
+  s_82d5ebc81ae950::t_e81535f230bba2 5,7,13-25,72,90-94,96,99-101,103,109-111,113,119-121,125-134,136,138-145
+packages/cli/src/identity.ts
+  s_82d5ebc81ae950::t_333f20e639e9bd 1-48
+packages/cli/src/main.ts
+  s_82d5ebc81ae950::t_50cc3c6e10e048 9,41
+packages/cli/src/mcp.ts
+  s_82d5ebc81ae950::t_375cc6a8f04afa 64-68
+packages/cli/src/mcpRead.ts
+  s_82d5ebc81ae950::t_eb3d97abaf7ce2 33,119-120,125
+packages/cli/test/blur.test.ts
+  s_82d5ebc81ae950::t_99fe548e059893 9,59-111
+packages/cli/test/cloud.test.ts
+  s_82d5ebc81ae950::t_6c53a04a077318 85-91,165-205
+packages/cli/test/helpers.ts
+  s_82d5ebc81ae950::t_dfb0c1d9bdb7e2 10-11
+packages/cli/test/identity.test.ts
+  s_82d5ebc81ae950::t_13f172e4001e35 1-83
+packages/cli/test/read.test.ts
+  s_82d5ebc81ae950::t_292b913962ad22 138-170
+packages/cli/vitest.config.ts
+  s_82d5ebc81ae950::t_2670eb6f345763 10-11
+packages/format/src/schema.ts
+  s_82d5ebc81ae950::t_7cbc3f6eb81f1d 47-48
+packages/player/src/panels/InfoPanel.tsx
+  s_82d5ebc81ae950::t_02c0445e8eba4d 15,45,55
+packages/recorder/src/identity-core.ts
+  s_82d5ebc81ae950::t_7d7732d816a5bc 1-139
+packages/recorder/src/identity.ts
+  s_82d5ebc81ae950::t_2acd9b8039ff64 1-111
+packages/recorder/src/index.ts
+  s_82d5ebc81ae950::t_13765602d37e42 2
+packages/recorder/src/session.ts
+  s_82d5ebc81ae950::t_c29d3b82cc4fee 26,52-57,126,140,165,169,182-183,194,218,220,236,242,244,256,344,436,482-485,497-498,510
+packages/recorder/test/fixture/server.ts
+  s_82d5ebc81ae950::t_45802e7812a41e 84-87
+packages/recorder/test/identity.test.ts
+  s_82d5ebc81ae950::t_de4e47de9258f9 1-169
+packages/recorder/test/session.test.ts
+  s_82d5ebc81ae950::t_7d7a3758f756c1 212-254
+packages/recorder/vitest.config.ts
+  s_82d5ebc81ae950::t_25db4d10d7ce96 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f772daa8db8c43bd8be5157af125041c8490b7e",
+  "prompts": {},
+  "sessions": {
+    "s_82d5ebc81ae950": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "535c0f16-5913-4e2f-a8f3-7c2d71cdaeae",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
