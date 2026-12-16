@@ -1,0 +1,27 @@
+packages/recorder/src/identity-core.ts
+  s_8a105b6133a611::t_b235adc2f5e818 17-19,21-26,38-40,54-60,68,72-74
+packages/recorder/test/burst.test.ts
+  s_8a105b6133a611::t_6e7367962ab22f 1-81
+packages/recorder/test/fixture/burst.html
+  s_8a105b6133a611::t_afb55f10614c7a 1-41
+packages/recorder/test/fixture/server.ts
+  s_8a105b6133a611::t_21b16b95aaf844 11,57-64,110-121
+packages/recorder/test/identity.test.ts
+  s_8a105b6133a611::t_352d08d85fe6dc 19-37,50,52,60-61,64-65,108-109,180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea4376f2ba93d8624caf7ff6b11cb0c7cb1548ba",
+  "prompts": {},
+  "sessions": {
+    "s_8a105b6133a611": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "44369c79-4bfc-4882-8695-f241fea334e6",
+        "model": "unknown"
+      },
+      "human_author": "Jan Drabek <drabek.honza@gmail.com>"
+    }
+  }
+}
