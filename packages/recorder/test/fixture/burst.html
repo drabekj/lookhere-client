@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>LookHere burst fixture</title>
+    <style>
+      body { margin: 0; font: 16px sans-serif; background: #f4f4f5; }
+      #tick { position: absolute; top: 20px; left: 20px; font-size: 64px; }
+      #box { position: absolute; top: 200px; left: 20px; width: 800px; height: 500px; }
+    </style>
+  </head>
+  <body>
+    <p id="tick">0</p>
+    <div id="box"></div>
+    <script>
+      // The counter and the big box change every 50 ms, so each screencast frame differs.
+      let n = 0;
+      setInterval(() => {
+        document.getElementById("tick").textContent = String(++n);
+        document.getElementById("box").style.background = n % 2 ? "#1d4ed8" : "#f59e0b";
+      }, 50);
+      // Burst of fetches: JSON bodies of 20-200 KB, answers after 0-200 ms. Started by the test.
+      window.burst = async (count = 400, conc = 12) => {
+        let next = 0;
+        let done = 0;
+        const one = async () => {
+          while (next < count) {
+            const i = next++;
+            const kb = 20 + ((i * 37) % 181);
+            const ms = (i * 53) % 200;
+            const r = await fetch(`/api/blob?i=${i}&kb=${kb}&ms=${ms}`);
+            await r.text();
+            done++;
+          }
+        };
+        await Promise.all(Array.from({ length: conc }, one));
+        return done;
+      };
+    </script>
+  </body>
+</html>

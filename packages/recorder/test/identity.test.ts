@@ -16,8 +16,25 @@ const texts = (values: string[]) => identityTerms(values).map((t) => `${t.kind}:
 const scrub = (values: string[]) => new IdentityScrubber(identityTerms(values));
 
 describe("identityTerms", () => {
-  it("name -> full name and each part of 3+ letters", () => {
-    expect(texts(["Jane Doe"])).toEqual(expect.arrayContaining(["name:Jane Doe", "name:Jane", "name:Doe", "name:Jane%20Doe"]));
+  it("name -> full name and last name; a short first name alone stays", () => {
+    const t = texts(["Jane Doe"]);
+    expect(t).toEqual(expect.arrayContaining(["name:Jane Doe", "name:Doe", "name:Jane%20Doe"]));
+    expect(t).not.toContain("name:Jane");
+  });
+
+  it("a first name of 5+ letters is hidden alone too", () => {
+    expect(texts(["Joanna Doe"])).toEqual(expect.arrayContaining(["name:Joanna", "name:Doe"]));
+  });
+
+  it("months and weekdays are never hidden alone (Jan 16, Mon)", () => {
+    const t = texts(["Jan Mon", "may@example.com", "Jan"]);
+    expect(t).toEqual(expect.arrayContaining(["name:Jan Mon", "email:may@example.com"]));
+    for (const w of ["name:Jan", "name:Mon", "name:may"]) expect(t).not.toContain(w);
+    expect(scrub(["Jan Doe"]).text("Due Jan 16, by Jan Doe")).toBe("Due Jan 16, by [name]");
+  });
+
+  it("a one-word value is hidden as is", () => {
+    expect(texts(["jdoe"])).toContain("name:jdoe");
   });
 
   it("skips parts under 3 letters and common words", () => {
@@ -30,8 +47,9 @@ describe("identityTerms", () => {
   it("email -> email, local part and its pieces; URL-encoded form", () => {
     const t = texts(["jane.doe@example.com"]);
     expect(t).toEqual(
-      expect.arrayContaining(["email:jane.doe@example.com", "email:jane.doe%40example.com", "name:jane.doe", "name:jane", "name:doe"]),
+      expect.arrayContaining(["email:jane.doe@example.com", "email:jane.doe%40example.com", "name:jane.doe", "name:doe"]),
     );
+    expect(t).not.toContain("name:jane");
   });
 
   it("common local part (info@) -> only the email", () => {
@@ -39,12 +57,12 @@ describe("identityTerms", () => {
   });
 
   it("accents -> also without accents and JSON-escaped", () => {
-    const t = texts(["José Doe"]);
-    expect(t).toEqual(expect.arrayContaining(["name:José", "name:Jose", "name:Jos\\u00e9"]));
+    const t = texts(["Ana Núñez"]);
+    expect(t).toEqual(expect.arrayContaining(["name:Núñez", "name:Nunez", "name:N\\u00fa\\u00f1ez"]));
   });
 
-  it("hyphen name -> whole and each part; empty values ignored", () => {
-    expect(texts(["Mary-Jane Doe", "  "])).toEqual(expect.arrayContaining(["name:Mary-Jane", "name:Mary", "name:Jane"]));
+  it("hyphen last name -> whole and each part; empty values ignored", () => {
+    expect(texts(["Ann Smith-Jones", "  "])).toEqual(expect.arrayContaining(["name:Smith-Jones", "name:Smith", "name:Jones"]));
   });
 });
 
@@ -87,8 +105,8 @@ describe("IdentityScrubber", () => {
   });
 
   it("console text, JSON escapes and no accents", () => {
-    const x = scrub(["José Doe"]);
-    expect(x.text('Error for Jose: {"n":"Jos\\u00e9"}')).toBe('Error for [name]: {"n":"[name]"}');
+    const x = scrub(["Ana Núñez"]);
+    expect(x.text('Error for Nunez: {"n":"N\\u00fa\\u00f1ez"}')).toBe('Error for [name]: {"n":"[name]"}');
   });
 
   it("no values -> empty, text unchanged", () => {
@@ -159,7 +177,7 @@ describe("config and collect", () => {
 
   it("explicit list and false override the config", () => {
     const h = newHome({ hideIdentity: false });
-    expect(identityScrubber(["Jane Doe"], h).text("Jane")).toBe("[name]");
+    expect(identityScrubber(["Jane Doe"], h).text("Doe")).toBe("[name]");
     expect(identityScrubber(false, newHome()).empty).toBe(true);
   });
 

@@ -14,7 +14,16 @@ const MIN_PART = 3;
 const COMMON = new Set([
   "admin", "administrator", "contact", "dev", "developer", "hello", "info", "mail", "noreply", "root", "runner",
   "support", "team", "test", "user", "ubuntu", "the", "and", "van", "von", "der", "den", "del", "des", "dos", "ben",
+  // Months and weekdays: "Jan 16" or "Mon" in a date must stay.
+  "jan", "feb", "mar", "march", "apr", "april", "may", "jun", "june", "jul", "july", "aug", "august",
+  "sep", "sept", "oct", "nov", "dec", "mon", "tue", "wed", "thu", "fri", "sat", "sun",
 ]);
+/**
+ * A first (given) name alone is hidden only from this many letters. Short first names ("Jan",
+ * "Ann", "Tom") are also normal words and hit too much text; the full name and the last name
+ * are always hidden.
+ */
+const MIN_GIVEN = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length;
@@ -26,7 +35,9 @@ const jsonEscaped = (s: string) => s.replace(/[^\x00-\x7f]/g, (c) => `\\u${c.cha
 /**
  * The terms to hide for raw identity values (git name and email, OS full name, cloud email,
  * `hide` entries). An email gives the email and its local part ("jane.doe") and the local part
- * pieces ("jane", "doe"). A name gives the full name and each part of 3+ letters. Each term also
+ * pieces ("jane", "doe"). A name gives the full name, the last name, and the other parts of 5+
+ * letters (a short first name alone is too common). A one-word value (a `hide` entry, a nickname)
+ * is hidden as is. Each term also
  * comes without accents ("Jose" for "José"), URL-encoded and JSON-escaped.
  */
 export function identityTerms(values: readonly string[]): IdentityTerm[] {
@@ -40,6 +51,13 @@ export function identityTerms(values: readonly string[]): IdentityTerm[] {
       }
     }
   };
+  /** The last part (last name) and a lone part as is; earlier parts (given names) only when long. */
+  const addParts = (parts: string[]) => {
+    parts.forEach((p, i) => {
+      const last = i === parts.length - 1;
+      if (usable(p) && (last || letters(p) >= MIN_GIVEN)) add(p, "name");
+    });
+  };
   for (const raw of values) {
     const v = raw.trim().replace(/\s+/g, " ");
     if (!v) continue;
@@ -47,14 +65,13 @@ export function identityTerms(values: readonly string[]): IdentityTerm[] {
       add(v, "email");
       const local = v.slice(0, v.lastIndexOf("@"));
       if (usable(local)) add(local, "name");
-      for (const p of local.split(/[._+-]+/)) if (usable(p)) add(p, "name");
+      addParts(local.split(/[._+-]+/).filter(Boolean));
       continue;
     }
     if (v.includes(" ") && letters(v) >= MIN_PART) add(v, "name");
-    for (const p of v.split(/[\s,]+/)) {
-      if (usable(p)) add(p, "name");
-      if (p.includes("-")) for (const q of p.split("-")) if (usable(q)) add(q, "name");
-    }
+    const parts = v.split(/[\s,]+/).filter(Boolean);
+    addParts(parts);
+    for (const p of parts) if (p.includes("-")) addParts(p.split("-").filter(Boolean));
   }
   return [...out.values()];
 }

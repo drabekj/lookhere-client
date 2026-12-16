@@ -8,6 +8,7 @@ const APP = readFileSync(new URL("app.js", dir));
 const MOTION = readFileSync(new URL("motion.html", dir));
 const FLASH = readFileSync(new URL("flash.html", dir));
 const ANNOTATE = readFileSync(new URL("annotate.html", dir));
+const BURST = readFileSync(new URL("burst.html", dir));
 /** 1x1 PNG. Starts with 0x89, so it is not valid UTF-8. */
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
@@ -53,6 +54,14 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
       return send(res, 200, "text/html; charset=utf-8", FLASH);
     case "/annotate":
       return send(res, 200, "text/html; charset=utf-8", ANNOTATE);
+    case "/burst":
+      return send(res, 200, "text/html; charset=utf-8", BURST);
+    case "/api/blob": {
+      // JSON body of `kb` KB (max 1024), sent after `ms` ms (max 2000): a list API.
+      const q = new URL(req.url ?? "/", "http://x").searchParams;
+      await new Promise((r) => setTimeout(r, Math.min(2000, Number(q.get("ms")) || 0)));
+      return send(res, 200, "application/json", blob(Number(q.get("kb")) || 1));
+    }
     case "/app.js":
       return send(res, 200, "text/javascript; charset=utf-8", APP);
     case "/api/ok":
@@ -96,6 +105,18 @@ async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
     default:
       return send(res, 404, "text/plain", "not found");
   }
+}
+
+function blob(kb: number): string {
+  const bytes = Math.min(1024, Math.max(1, kb)) * 1024;
+  const rows: string[] = [];
+  let size = 2;
+  for (let i = 0; size < bytes; i++) {
+    const row = JSON.stringify({ id: i, title: `Item ${i} title text`, note: "lorem ipsum dolor sit amet ".repeat(4), url: `https://app.example.test/items/${i}?ref=list` });
+    rows.push(row);
+    size += row.length + 1;
+  }
+  return `[${rows.join(",")}]`;
 }
 
 function send(res: ServerResponse, status: number, type: string, body: string | Buffer): void {
